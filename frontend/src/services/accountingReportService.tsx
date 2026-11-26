@@ -35,6 +35,29 @@ export interface DayBookReport {
   labels: Record<string, string> | [];
 }
 
+// one line of the Book Ledger: an opening (#OP) or a voucher line of the head
+export interface BookLedgerRow {
+  key: string;
+  is_opening: boolean;
+  entry_date: string;
+  voucher_type: number | null;
+  entry_no: string | null;
+  voucher_no: string;
+  particulars: string[];
+  narration: string | null;
+  debit: number;
+  credit: number;
+  balance: number;
+}
+
+export interface BookLedgerReport {
+  head: { id: number; title: string; code: string } | null;
+  opening_balance: number;
+  rows: BookLedgerRow[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 const URL = "/reports/accounting";
 
 class AccountingReportService {
@@ -50,6 +73,11 @@ class AccountingReportService {
 
   async dayBook(filters: Record<string, string>): Promise<DayBookReport> {
     const res = await api.get(`${URL}/day-book`, { params: filters });
+    return res.data.data;
+  }
+
+  async bookLedger(filters: Record<string, string>): Promise<BookLedgerReport> {
+    const res = await api.get(`${URL}/book-ledger`, { params: filters });
     return res.data.data;
   }
 }

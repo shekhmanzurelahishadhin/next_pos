@@ -2,6 +2,7 @@
 // Pickers used by many report search forms: type 2+ letters, pick one, the id goes to the form
 import Autocomplete from "@/components/form/Autocomplete";
 import { reportService, ReportCustomer, ReportProduct, ReportSupplier } from "@/services/reportService";
+import { accountingReportService, ReportHead } from "@/services/accountingReportService";
 
 interface PickerProps {
   text: string;
@@ -56,6 +57,24 @@ export function CustomerPicker({ text, onText, onPick }: PickerProps) {
         </span>
       )}
       placeholder="Name, phone or code"
+    />
+  );
+}
+
+// account head with no child (parts_bazar chartOfAc/newCaWithNoChild), by title or code
+export function HeadPicker({ text, onText, onPick }: PickerProps) {
+  return (
+    <Autocomplete<ReportHead>
+      value={text}
+      onChange={onText}
+      search={(term) => accountingReportService.searchHeads(term)}
+      onSelect={(head) => onPick(String(head.value), head.label)}
+      renderItem={(head) => (
+        <span>
+          {head.label} <span className="text-gray-400">· {head.code}</span>
+        </span>
+      )}
+      placeholder="Title or code"
     />
   );
 }

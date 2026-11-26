@@ -11,12 +11,13 @@ use Illuminate\Http\Request;
 class AccountingReportController extends Controller
 {
     // every accounting report can use the search form lists
-    const ANY_REPORT = 'permission:day-book-report.view';
+    const ANY_REPORT = 'permission:day-book-report.view|book-ledger-report.view';
 
     public function __construct(private AccountingReportService $service, private JournalEntryService $journalService)
     {
         $this->middleware(self::ANY_REPORT)->only('options', 'searchHeads');
         $this->middleware('permission:day-book-report.view')->only('dayBook');
+        $this->middleware('permission:book-ledger-report.view')->only('bookLedger');
     }
 
     public function options()
@@ -46,5 +47,24 @@ class AccountingReportController extends Controller
         ]);
 
         return ApiResponse::success($this->service->dayBook($filters), 'Day book report retrieve successfully');
+    }
+
+    public function bookLedger(Request $request)
+    {
+        // parts_bazar: "Warning! Please select date range & account title!"
+        $message = 'Please select date range & account title!';
+        $filters = $request->validate([
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'ca_id' => 'required|integer|exists:chart_of_acs,id',
+            'company_id' => 'nullable|integer',
+        ], [
+            'start_date.required' => $message,
+            'end_date.required' => $message,
+            'ca_id.required' => $message,
+            'ca_id.exists' => 'Account Title is invalid.',
+        ]);
+
+        return ApiResponse::success($this->service->bookLedger($filters), 'Book ledger retrieve successfully');
     }
 }

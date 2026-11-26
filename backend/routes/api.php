@@ -398,6 +398,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('options', [AccountingReportController::class, 'options']);
                 Route::get('search-heads', [AccountingReportController::class, 'searchHeads']);
                 Route::get('day-book', [AccountingReportController::class, 'dayBook']);
+                Route::get('book-ledger', [AccountingReportController::class, 'bookLedger']);
             });
             Route::prefix('sales')->group(function () {
                 Route::get('sales', [SalesReportController::class, 'sales']);

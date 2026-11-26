@@ -158,6 +158,7 @@ const navItems: NavItem[] = [
       { group: "Voucher", name: "Voucher Manage", path: "/accounting/voucher-manage", requiredPermissions: ["voucher-entry.view", "voucher-entry.delete"] },
       { group: "Voucher", name: "Cheque Entry", path: "/accounting/cheque-entry", requiredPermissions: ["cheque-entry.view", "cheque-entry.edit"] },
       { group: "Report", name: "Day Book Report", path: "/accounting/report/day-book", requiredPermissions: ["day-book-report.view"] },
+      { group: "Report", name: "Book Ledger", path: "/accounting/report/book-ledger", requiredPermissions: ["book-ledger-report.view"] },
     ],
   },
 ];

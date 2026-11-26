@@ -10,11 +10,11 @@ import AccessRoute from "@/routes/AccessRoute";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import DatePicker from "@/components/form/date-picker";
 import ReactSelect from "@/components/form/ReactSelect";
-import Autocomplete from "@/components/form/Autocomplete";
 import Checkbox from "@/components/form/input/Checkbox";
 import ReportSearchCard, { ReportField } from "@/components/report/ReportSearchCard";
 import ReportView, { groupSpans, rptTd, rptTh, rptTotal } from "@/components/report/ReportView";
-import { accountingReportService, AccountingReportOptions, DayBookReport, DayBookRow, ReportHead } from "@/services/accountingReportService";
+import { HeadPicker } from "@/components/report/ReportPickers";
+import { accountingReportService, AccountingReportOptions, DayBookReport, DayBookRow } from "@/services/accountingReportService";
 
 type SearchForm = {
   start_date: string;
@@ -209,23 +209,16 @@ export default function DayBookReportPage() {
             />
           </ReportField>
           <ReportField label="Account Head">
-            <Autocomplete<ReportHead>
-              value={headText}
-              onChange={(text) => {
+            <HeadPicker
+              text={headText}
+              onText={(text) => {
                 setHeadText(text);
                 setField("ca_id", ""); // typing again clears the picked head
               }}
-              search={(term) => accountingReportService.searchHeads(term)}
-              onSelect={(head) => {
-                setHeadText(head.label);
-                setField("ca_id", String(head.value));
+              onPick={(id, text) => {
+                setHeadText(text);
+                setField("ca_id", id);
               }}
-              renderItem={(head) => (
-                <span>
-                  {head.label} <span className="text-gray-400">· {head.code}</span>
-                </span>
-              )}
-              placeholder="Title or code"
             />
           </ReportField>
           <ReportField label="Created By">

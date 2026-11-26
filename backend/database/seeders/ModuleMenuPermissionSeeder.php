@@ -1097,6 +1097,7 @@ class ModuleMenuPermissionSeeder extends Seeder
         // Accounting reports (view only)
         $accountingReports = [
             'Day Book Report' => 'day-book-report',
+            'Book Ledger' => 'book-ledger-report',
         ];
         foreach ($accountingReports as $menuName => $slug) {
             $reportMenu = Menu::updateOrCreate(
