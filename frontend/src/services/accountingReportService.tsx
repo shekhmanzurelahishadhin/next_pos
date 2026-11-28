@@ -58,6 +58,28 @@ export interface BookLedgerReport {
   labels: Record<string, string> | [];
 }
 
+// one head (or fixed row) of a Daily Cash/Bank Statement section
+export interface CashStatementLine {
+  title: string;
+  amount: number;
+}
+
+export interface DailyCashStatement {
+  head: { id: number; title: string; code: string } | null;
+  is_bank: boolean;
+  opening: number;
+  received: CashStatementLine[];
+  loan_received: CashStatementLine[];
+  advance_received: CashStatementLine[];
+  others_received: CashStatementLine[];
+  payment: CashStatementLine[];
+  loan_payment: CashStatementLine[];
+  advance_payment: CashStatementLine[];
+  others_payment: CashStatementLine[];
+  expenses: CashStatementLine[];
+  company: ReportCompany | null;
+}
+
 const URL = "/reports/accounting";
 
 class AccountingReportService {
@@ -73,6 +95,16 @@ class AccountingReportService {
 
   async dayBook(filters: Record<string, string>): Promise<DayBookReport> {
     const res = await api.get(`${URL}/day-book`, { params: filters });
+    return res.data.data;
+  }
+
+  async cashBankHeads(): Promise<Option[]> {
+    const res = await api.get(`${URL}/cash-bank-heads`);
+    return res.data.data;
+  }
+
+  async dailyCashStatement(filters: Record<string, string>): Promise<DailyCashStatement> {
+    const res = await api.get(`${URL}/daily-cash-statement`, { params: filters });
     return res.data.data;
   }
 

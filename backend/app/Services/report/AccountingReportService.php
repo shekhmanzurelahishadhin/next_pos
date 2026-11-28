@@ -2,6 +2,7 @@
 
 namespace App\Services\report;
 
+use App\Models\accounting\ChartOfAc;
 use App\Models\accounting\JournalEntry;
 use App\Models\accounting\VoucherType;
 use Illuminate\Support\Facades\DB;
@@ -308,6 +309,274 @@ class AccountingReportService
             $heads[$key][] = $row->title;
         }
         return $heads;
+    }
+
+    // Report heads of the Daily Cash/Bank Statement: the heads with no child under
+    // CASH IN HAND - ALL and Cash At Bank, title ASC
+    public function cashBankHeads(): array
+    {
+        $ids = array_merge($this->leafHeads(ChartOfAc::CASH_IN_HAND_ALL), $this->leafHeads(ChartOfAc::BANK));
+        $rows = DB::table('chart_of_acs')->whereIn('id', $ids)->orderBy('title')->get(['id', 'title']);
+
+        $list = [];
+        foreach ($rows as $row) {
+            $list[] = ['value' => (string) $row->id, 'label' => $row->title];
+        }
+        return $list;
+    }
+
+    // Daily Cash/Bank Statement (Summary) (parts_bazar journalEntry/dailyCashStatement)
+    // Every voucher that touches the cash/bank head in the dates is counted once:
+    //  - by where it came from (Money Receipt, Supplier Payment, refunds) or a manual Contra -> B / G fixed rows
+    //  - otherwise its cash amount is split over the other side lines, head-wise, into
+    //    Loan (C/H), Advance (D/I), Expenses (K, payments only) or Others (E/J)
+    public function dailyCashStatement(array $filters): array
+    {
+        $caId = $filters['ca_id'];
+        $startDate = $filters['start_date'];
+        $endDate = $filters['end_date'];
+
+        $head = DB::table('chart_of_acs')->where('id', $caId)->first(['id', 'title', 'code']);
+        $isBank = in_array((int) $caId, $this->leafHeads(ChartOfAc::BANK));
+
+        // A. Opening: journal lines before the From Date, plus every head opening up to the To Date
+        // (parts_bazar), so the closing balance is the same as the Book Ledger closing balance
+        $before = DB::table('journal_entries')
+            ->where('ca_id', $caId)
+            ->where('is_canceled', 0)
+            ->where('entry_date', '<', $startDate)
+            ->selectRaw('COALESCE(SUM(CASE WHEN transaction_type = ? THEN amount ELSE -amount END), 0) AS balance', [JournalEntry::DEBIT]);
+        $this->companyFilter($before, $filters);
+        $opening = (float) $before->value('balance');
+
+        $headOpening = DB::table('chart_of_ac_openings')
+            ->where('ca_id', $caId)
+            ->where('opening_amount_date', '<=', $endDate)
+            ->selectRaw('COALESCE(SUM(CASE WHEN transaction_type = ? THEN opening_amount ELSE -opening_amount END), 0) AS balance', [JournalEntry::DEBIT])
+            ->value('balance');
+        $opening = round($opening + (float) $headOpening, 2);
+
+        // the vouchers that touch this head in the dates
+        $voucherQuery = DB::table('journal_entries')
+            ->where('ca_id', $caId)
+            ->where('is_canceled', 0)
+            ->whereBetween('entry_date', [$startDate, $endDate])
+            ->select('voucher_type', 'entry_no')
+            ->distinct();
+        $this->companyFilter($voucherQuery, $filters);
+        $voucherKeys = [];
+        foreach ($voucherQuery->get() as $voucher) {
+            $voucherKeys[] = [$voucher->voucher_type, $voucher->entry_no];
+        }
+
+        // all lines of those vouchers
+        $lines = [];
+        if (count($voucherKeys) > 0) {
+            $lines = DB::table('journal_entries')
+                ->leftJoin('chart_of_acs', 'chart_of_acs.id', '=', 'journal_entries.ca_id')
+                ->where('journal_entries.is_canceled', 0)
+                ->whereBetween('journal_entries.entry_date', [$startDate, $endDate])
+                ->where(function ($match) use ($voucherKeys) {
+                    foreach ($voucherKeys as $voucher) {
+                        $match->orWhere(function ($one) use ($voucher) {
+                            $one->where('journal_entries.voucher_type', $voucher[0])->where('journal_entries.entry_no', $voucher[1]);
+                        });
+                    }
+                })
+                ->orderBy('journal_entries.id')
+                ->get([
+                    'journal_entries.voucher_type',
+                    'journal_entries.entry_no',
+                    'journal_entries.entry_source_type',
+                    'journal_entries.ca_id',
+                    'journal_entries.transaction_type',
+                    'journal_entries.amount',
+                    'chart_of_acs.title',
+                ]);
+        }
+
+        $vouchers = [];
+        foreach ($lines as $line) {
+            $vouchers[$line->voucher_type . '-' . $line->entry_no][] = $line;
+        }
+
+        $loanHeads = $this->subtree(ChartOfAc::LONG_TERM_LIABILITY);
+        $advanceHeads = $this->subtree(ChartOfAc::ADVANCE_DEPOSIT_PRE_PAYMENT);
+        $expenseHeads = array_merge($this->subtree(ChartOfAc::INDIRECT_EXPENSES_HEAD), $this->subtree(ChartOfAc::DIRECT_EXPENSES_HEAD));
+
+        $received = ['Sales Collection' => 0, 'Cash Withdraw From Bank' => 0, 'Refund For Supplier' => 0];
+        $payment = ['Supplier Payment' => 0, 'Bank Deposit From Cash' => 0, 'Customer Refund' => 0];
+        $loanReceived = [];
+        $advanceReceived = [];
+        $othersReceived = [];
+        $loanPayment = [];
+        $advancePayment = [];
+        $othersPayment = [];
+        $expenses = [];
+
+        foreach ($vouchers as $voucherLines) {
+            $cashDr = 0;
+            $cashCr = 0;
+            $source = null;
+            $voucherType = null;
+            $oppositeOfDr = []; // other lines on the credit side, when the cash is debited
+            $oppositeOfCr = []; // other lines on the debit side, when the cash is credited
+            foreach ($voucherLines as $line) {
+                if ($line->ca_id == $caId) {
+                    $source = $line->entry_source_type;
+                    $voucherType = $line->voucher_type;
+                    if ($line->transaction_type == JournalEntry::DEBIT) {
+                        $cashDr += (float) $line->amount;
+                    } else {
+                        $cashCr += (float) $line->amount;
+                    }
+                } elseif ($line->transaction_type == JournalEntry::CREDIT) {
+                    $oppositeOfDr[] = $line;
+                } else {
+                    $oppositeOfCr[] = $line;
+                }
+            }
+            $isContra = $source == JournalEntry::MANUAL && $voucherType == VoucherType::CONTRA;
+
+            // cash/bank debited: Received side
+            if ($cashDr > 0) {
+                if ($source == JournalEntry::MONEY_RECEIPT) {
+                    $received['Sales Collection'] += $cashDr;
+                } elseif ($isContra) {
+                    $received['Cash Withdraw From Bank'] += $cashDr;
+                } elseif ($source == JournalEntry::PURCHASE_RETURN_REFUND) {
+                    $received['Refund For Supplier'] += $cashDr;
+                } else {
+                    foreach ($this->splitCash($cashDr, $oppositeOfDr) as $part) {
+                        $line = $part[0];
+                        $amount = $part[1];
+                        if (in_array($line->ca_id, $loanHeads)) {
+                            $this->addTo($loanReceived, $line->title, $amount);
+                        } elseif (in_array($line->ca_id, $advanceHeads)) {
+                            $this->addTo($advanceReceived, $line->title, $amount);
+                        } else {
+                            $this->addTo($othersReceived, $line->title, $amount);
+                        }
+                    }
+                }
+            }
+
+            // cash/bank credited: Payment side
+            if ($cashCr > 0) {
+                if ($source == JournalEntry::SUPPLIER_PAYMENT) {
+                    $payment['Supplier Payment'] += $cashCr;
+                } elseif ($isContra) {
+                    $payment['Bank Deposit From Cash'] += $cashCr;
+                } elseif ($source == JournalEntry::SALES_RETURN_REFUND) {
+                    $payment['Customer Refund'] += $cashCr;
+                } else {
+                    foreach ($this->splitCash($cashCr, $oppositeOfCr) as $part) {
+                        $line = $part[0];
+                        $amount = $part[1];
+                        if (in_array($line->ca_id, $loanHeads)) {
+                            $this->addTo($loanPayment, $line->title, $amount);
+                        } elseif (in_array($line->ca_id, $advanceHeads)) {
+                            $this->addTo($advancePayment, $line->title, $amount);
+                        } elseif (in_array($line->ca_id, $expenseHeads)) {
+                            $this->addTo($expenses, $line->title, $amount);
+                        } else {
+                            $this->addTo($othersPayment, $line->title, $amount);
+                        }
+                    }
+                }
+            }
+        }
+
+        return [
+            'head' => $head,
+            'is_bank' => $isBank,
+            'opening' => $opening,
+            'received' => $this->roundList($received),
+            'loan_received' => $this->roundList($loanReceived),
+            'advance_received' => $this->roundList($advanceReceived),
+            'others_received' => $this->roundList($othersReceived),
+            'payment' => $this->roundList($payment),
+            'loan_payment' => $this->roundList($loanPayment),
+            'advance_payment' => $this->roundList($advancePayment),
+            'others_payment' => $this->roundList($othersPayment),
+            'expenses' => $this->roundList($expenses),
+            'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+        ];
+    }
+
+    // splits the cash amount of a voucher over its other side lines by their amounts;
+    // a voucher with no other side line is shown as "Others"
+    private function splitCash($cashAmount, array $oppositeLines): array
+    {
+        $total = 0;
+        foreach ($oppositeLines as $line) {
+            $total += (float) $line->amount;
+        }
+        if ($total <= 0) {
+            return [[(object) ['ca_id' => 0, 'title' => 'Others'], $cashAmount]];
+        }
+
+        $parts = [];
+        foreach ($oppositeLines as $line) {
+            $parts[] = [$line, $cashAmount * (float) $line->amount / $total];
+        }
+        return $parts;
+    }
+
+    private function addTo(array &$list, $title, $amount): void
+    {
+        $title = trim((string) $title);
+        if (!isset($list[$title])) {
+            $list[$title] = 0;
+        }
+        $list[$title] += $amount;
+    }
+
+    // [title => amount] as [{title, amount}] so the order stays the same in JSON
+    private function roundList(array $list): array
+    {
+        $rows = [];
+        foreach ($list as $title => $amount) {
+            $rows[] = ['title' => $title, 'amount' => round($amount, 2)];
+        }
+        return $rows;
+    }
+
+    // ids of every head under the root at any depth, parents included
+    private function subtree($rootId): array
+    {
+        $ids = [];
+        $level = [(int) $rootId];
+        while (count($level) > 0) {
+            $children = DB::table('chart_of_acs')->whereIn('root', $level)->pluck('id')->all();
+            $level = [];
+            foreach ($children as $childId) {
+                $childId = (int) $childId;
+                if (!in_array($childId, $ids)) {
+                    $ids[] = $childId;
+                    $level[] = $childId;
+                }
+            }
+        }
+        return $ids;
+    }
+
+    // heads with no child under the root at any depth
+    private function leafHeads($rootId): array
+    {
+        $all = $this->subtree($rootId);
+        if (count($all) == 0) {
+            return [];
+        }
+        $parents = DB::table('chart_of_acs')->whereIn('root', $all)->pluck('root')->all();
+
+        $leaves = [];
+        foreach ($all as $id) {
+            if (!in_array($id, $parents)) {
+                $leaves[] = $id;
+            }
+        }
+        return $leaves;
     }
 
     // a company user sees only own company, others can pick a company
