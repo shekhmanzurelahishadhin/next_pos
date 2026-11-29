@@ -1094,6 +1094,25 @@ class ModuleMenuPermissionSeeder extends Seeder
             );
         }
 
+        // Accounting reports (view only)
+        $accountingReports = [
+            'Day Book Report' => 'day-book-report',
+        ];
+        foreach ($accountingReports as $menuName => $slug) {
+            $reportMenu = Menu::updateOrCreate(
+                ['name' => $menuName, 'module_id' => $accountingModule->id],
+                ['slug' => $slug]
+            );
+            Permission::updateOrCreate(
+                ['name' => "{$slug}.view", 'guard_name' => 'web'],
+                [
+                    'module_id'   => $accountingModule->id,
+                    'menu_id'     => $reportMenu->id,
+                    'sub_menu_id' => null,
+                ]
+            );
+        }
+
         // the base heads of the Chart of Accounts and the BDT rate
         $this->call(ChartOfAcSeeder::class);
 

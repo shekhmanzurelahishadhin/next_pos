@@ -28,6 +28,7 @@ use App\Http\Controllers\api\inventory\InventoryAuditController;
 use App\Http\Controllers\api\report\InventoryReportController;
 use App\Http\Controllers\api\report\SalesReportController;
 use App\Http\Controllers\api\report\PurchaseReportController;
+use App\Http\Controllers\api\report\AccountingReportController;
 use App\Http\Controllers\api\sales\CustomerController;
 use App\Http\Controllers\api\sales\CustomersContactController;
 use App\Http\Controllers\api\sales\SellPriceController;
@@ -392,6 +393,11 @@ Route::prefix('v1')->group(function () {
                 Route::get('supplier-ledger-summary', [PurchaseReportController::class, 'supplierLedgerSummary']);
                 Route::get('supplier-due', [PurchaseReportController::class, 'supplierDue']);
                 Route::get('supplier-info', [PurchaseReportController::class, 'supplierInfo']);
+            });
+            Route::prefix('accounting')->group(function () {
+                Route::get('options', [AccountingReportController::class, 'options']);
+                Route::get('search-heads', [AccountingReportController::class, 'searchHeads']);
+                Route::get('day-book', [AccountingReportController::class, 'dayBook']);
             });
             Route::prefix('sales')->group(function () {
                 Route::get('sales', [SalesReportController::class, 'sales']);

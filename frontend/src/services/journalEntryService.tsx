@@ -123,6 +123,7 @@ export const ENTRY_SOURCES: Record<number, string> = {
   7: "Purchase Return",
   8: "Purchase Return (Refund)",
   9: "Supplier Payment",
+  10: "Inventory Adjustment",
 };
 
 const URL = "/accounting/journal-entries";
