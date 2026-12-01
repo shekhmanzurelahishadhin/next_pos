@@ -594,6 +594,130 @@ class AccountingReportService
         ];
     }
 
+    // Fixed Asset Schedule (parts_bazar journalEntry/fixedAssetSchedule)
+    // Every leaf head under FIXED ASSET; one line per Chart Of AC Opening and per journal line up to the
+    // To Date. Depreciation is daily: amount / 365 * rate of the head.
+    //  - a line before the From Date: cost is opening, depreciation opening = days up to the From Date,
+    //    current = days of the From Date to the To Date
+    //  - a line in the dates: cost is addition, depreciation current = days from its date to the To Date
+    public function fixedAssetSchedule(array $filters): array
+    {
+        $startDate = $filters['start_date'];
+        $endDate = $filters['end_date'];
+
+        // parts_bazar noChild: the head itself when it has no child
+        $headIds = $this->leafHeads(ChartOfAc::FIXED_ASSET);
+        if (count($headIds) == 0) {
+            $headIds = [ChartOfAc::FIXED_ASSET];
+        }
+        $heads = DB::table('chart_of_acs')->whereIn('id', $headIds)->orderBy('id')->get(['id', 'title', 'code', 'dep']);
+
+        $assets = [];
+        foreach ($heads as $head) {
+            $rate = (float) $head->dep;
+
+            // a credit line (sale or write off of the asset) takes the cost down
+            $entries = [];
+            $openings = DB::table('chart_of_ac_openings')
+                ->where('ca_id', $head->id)
+                ->where('opening_amount_date', '<=', $endDate)
+                ->orderBy('opening_amount_date')
+                ->orderBy('id')
+                ->get(['id', 'opening_amount_date', 'transaction_type', 'opening_amount']);
+            foreach ($openings as $opening) {
+                $amount = (float) $opening->opening_amount;
+                if ($opening->transaction_type == JournalEntry::CREDIT) {
+                    $amount = -$amount;
+                }
+                $entries[] = ['key' => 'op-' . $opening->id, 'entry_date' => $opening->opening_amount_date, 'amount' => $amount];
+            }
+
+            $query = DB::table('journal_entries')
+                ->where('ca_id', $head->id)
+                ->where('is_canceled', 0)
+                ->where('entry_date', '<=', $endDate)
+                ->orderBy('entry_date')
+                ->orderBy('id');
+            $this->companyFilter($query, $filters);
+            $lines = $query->get(['id', 'entry_date', 'transaction_type', 'amount']);
+            foreach ($lines as $line) {
+                $amount = (float) $line->amount;
+                if ($line->transaction_type == JournalEntry::CREDIT) {
+                    $amount = -$amount;
+                }
+                $entries[] = ['key' => 'je-' . $line->id, 'entry_date' => $line->entry_date, 'amount' => $amount];
+            }
+
+            if (count($entries) == 0) {
+                continue;
+            }
+
+            $rows = [];
+            $totalCost = 0;
+            $totalDepreciation = 0;
+            foreach ($entries as $entry) {
+                $amount = $entry['amount'];
+                $perDay = $amount / 365 * $rate / 100;
+
+                if ($entry['entry_date'] < $startDate) {
+                    $openingCost = $amount;
+                    $addition = 0;
+                    $depreciationOpening = $this->daysBetween($entry['entry_date'], $startDate) * $perDay;
+                    $depreciationCurrent = $this->daysBetween($startDate, $endDate) * $perDay;
+                } else {
+                    $openingCost = 0;
+                    $addition = $amount;
+                    $depreciationOpening = 0;
+                    $depreciationCurrent = $this->daysBetween($entry['entry_date'], $endDate) * $perDay;
+                }
+                $closingCost = $openingCost + $addition;
+                $closingDepreciation = $depreciationOpening + $depreciationCurrent;
+                $totalCost += $closingCost;
+                $totalDepreciation += $closingDepreciation;
+
+                $rows[] = [
+                    'key' => $entry['key'],
+                    'entry_date' => $entry['entry_date'],
+                    'opening_cost' => round($openingCost, 2),
+                    'addition' => round($addition, 2),
+                    'closing_cost' => round($closingCost, 2),
+                    'depreciation_opening' => round($depreciationOpening, 2),
+                    'depreciation_current' => round($depreciationCurrent, 2),
+                    'depreciation_closing' => round($closingDepreciation, 2),
+                    'written_down_value' => round($closingCost - $closingDepreciation, 2),
+                ];
+            }
+
+            $assets[] = [
+                'id' => $head->id,
+                'title' => $head->title,
+                'code' => $head->code,
+                'rate' => $rate,
+                'total_cost' => round($totalCost, 2),
+                'total_depreciation' => round($totalDepreciation, 2),
+                'rows' => $rows,
+            ];
+        }
+
+        $labels = [];
+        if (!empty($filters['company_id'])) {
+            $labels['Company'] = DB::table('companies')->where('id', $filters['company_id'])->value('name');
+        }
+
+        return [
+            'assets' => $assets,
+            'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+            'labels' => $labels,
+        ];
+    }
+
+    // whole days between two dates (parts_bazar dateDiffInDays)
+    private function daysBetween($fromDate, $toDate): int
+    {
+        $seconds = strtotime($toDate) - strtotime($fromDate);
+        return (int) abs(round($seconds / 86400));
+    }
+
     // splits the cash amount of a voucher over its other side lines by their amounts;
     // a voucher with no other side line is shown as "Others"
     private function splitCash($cashAmount, array $oppositeLines): array

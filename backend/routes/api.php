@@ -403,6 +403,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('daily-cash-statement', [AccountingReportController::class, 'dailyCashStatement']);
                 Route::get('group-heads', [AccountingReportController::class, 'groupHeads']);
                 Route::get('group-ledger', [AccountingReportController::class, 'groupLedger']);
+                Route::get('fixed-asset-schedule', [AccountingReportController::class, 'fixedAssetSchedule']);
             });
             Route::prefix('sales')->group(function () {
                 Route::get('sales', [SalesReportController::class, 'sales']);

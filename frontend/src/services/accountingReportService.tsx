@@ -99,6 +99,34 @@ export interface GroupLedgerReport {
   labels: Record<string, string> | [];
 }
 
+export interface FixedAssetRow {
+  key: string;
+  entry_date: string;
+  opening_cost: number;
+  addition: number;
+  closing_cost: number;
+  depreciation_opening: number;
+  depreciation_current: number;
+  depreciation_closing: number;
+  written_down_value: number;
+}
+
+export interface FixedAsset {
+  id: number;
+  title: string;
+  code: string;
+  rate: number;
+  total_cost: number;
+  total_depreciation: number;
+  rows: FixedAssetRow[];
+}
+
+export interface FixedAssetSchedule {
+  assets: FixedAsset[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 const URL = "/reports/accounting";
 
 class AccountingReportService {
@@ -134,6 +162,11 @@ class AccountingReportService {
 
   async groupLedger(filters: Record<string, string>): Promise<GroupLedgerReport> {
     const res = await api.get(`${URL}/group-ledger`, { params: filters });
+    return res.data.data;
+  }
+
+  async fixedAssetSchedule(filters: Record<string, string>): Promise<FixedAssetSchedule> {
+    const res = await api.get(`${URL}/fixed-asset-schedule`, { params: filters });
     return res.data.data;
   }
 
