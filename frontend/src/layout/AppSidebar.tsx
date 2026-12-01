@@ -160,6 +160,7 @@ const navItems: NavItem[] = [
       { group: "Report", name: "Day Book Report", path: "/accounting/report/day-book", requiredPermissions: ["day-book-report.view"] },
       { group: "Report", name: "Book Ledger", path: "/accounting/report/book-ledger", requiredPermissions: ["book-ledger-report.view"] },
       { group: "Report", name: "Daily Cash/Bank Statement (Summary)", path: "/accounting/report/daily-cash-statement", requiredPermissions: ["daily-cash-statement-report.view"] },
+      { group: "Report", name: "Group Ledger", path: "/accounting/report/group-ledger", requiredPermissions: ["group-ledger-report.view"] },
     ],
   },
 ];

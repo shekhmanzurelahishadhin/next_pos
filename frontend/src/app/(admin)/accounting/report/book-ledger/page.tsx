@@ -55,7 +55,23 @@ export default function BookLedgerPage() {
   useEffect(() => {
     document.title = "Book Ledger | Multibrand POS";
     loadCompanies();
+    searchFromLink();
   }, []);
+
+  // the Group Ledger opens a head here with ?ca_id=..&start_date=..&end_date=.. (parts_bazar bookReportViewDateWise)
+  function searchFromLink() {
+    const params = new URLSearchParams(window.location.search);
+    const caId = params.get("ca_id");
+    const startDate = params.get("start_date");
+    const endDate = params.get("end_date");
+    if (!caId || !startDate || !endDate) {
+      return;
+    }
+    const linkForm: SearchForm = { start_date: startDate, end_date: endDate, company_id: params.get("company_id") || "", ca_id: caId };
+    setForm(linkForm);
+    setFormKey((old) => old + 1);
+    loadReport(linkForm);
+  }
 
   async function loadCompanies() {
     try {
@@ -94,12 +110,18 @@ export default function BookLedgerPage() {
       return;
     }
     setError("");
+    loadReport(form);
+  }
 
+  async function loadReport(searchForm: SearchForm) {
     setLoading(true);
     try {
-      const result = await accountingReportService.bookLedger(filledFields(form));
+      const result = await accountingReportService.bookLedger(filledFields(searchForm));
       setReport(result);
-      setSearchedForm(form);
+      setSearchedForm(searchForm);
+      if (result.head) {
+        setHeadText(result.head.title);
+      }
     } catch (err) {
       toast.error(apiErrorMessage(err));
     } finally {

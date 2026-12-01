@@ -504,6 +504,96 @@ class AccountingReportService
         ];
     }
 
+    // Account titles of the Group Ledger (parts_bazar ChartOfAc allParentsAndSubParents):
+    // every head that has a child, main heads too, title ASC
+    public function groupHeads(): array
+    {
+        $parentIds = DB::table('chart_of_acs')->where('root', '!=', ChartOfAc::MAIN_ROOT)->pluck('root')->all();
+        $rows = DB::table('chart_of_acs')->whereIn('id', $parentIds)->orderBy('title')->get(['id', 'title', 'code']);
+
+        $list = [];
+        foreach ($rows as $row) {
+            $list[] = ['value' => (string) $row->id, 'label' => $row->title];
+        }
+        return $list;
+    }
+
+    // Group Ledger (parts_bazar journalEntry/groupLedger)
+    // Every child head of the account title with the amounts of all heads under it:
+    // opening (before the From Date, journal lines and Chart Of AC Opening), Dr and Cr in the dates
+    // and the balance (minus if credit). A child with nothing at all is left out.
+    public function groupLedger(array $filters): array
+    {
+        $caId = $filters['ca_id'];
+        $startDate = $filters['start_date'];
+        $endDate = $filters['end_date'];
+
+        $head = DB::table('chart_of_acs')->where('id', $caId)->first(['id', 'title', 'code']);
+        $children = DB::table('chart_of_acs')->where('root', $caId)->orderBy('id')->get(['id', 'title', 'code']);
+
+        $rows = [];
+        foreach ($children as $child) {
+            // the child and every head under it; a parent head can also have lines of its own
+            $leaves = $this->subtree($child->id);
+            $hasChild = count($leaves) > 0;
+            $leaves[] = (int) $child->id;
+
+            // opening = journal lines before the From Date + head openings before the From Date
+            $before = DB::table('journal_entries')
+                ->whereIn('ca_id', $leaves)
+                ->where('is_canceled', 0)
+                ->where('entry_date', '<', $startDate)
+                ->selectRaw('COALESCE(SUM(CASE WHEN transaction_type = ? THEN amount ELSE -amount END), 0) AS balance', [JournalEntry::DEBIT]);
+            $this->companyFilter($before, $filters);
+            $opening = (float) $before->value('balance');
+            $opening += (float) DB::table('chart_of_ac_openings')
+                ->whereIn('ca_id', $leaves)
+                ->where('opening_amount_date', '<', $startDate)
+                ->selectRaw('COALESCE(SUM(CASE WHEN transaction_type = ? THEN opening_amount ELSE -opening_amount END), 0) AS balance', [JournalEntry::DEBIT])
+                ->value('balance');
+            $opening = round($opening, 2);
+
+            $inDates = DB::table('journal_entries')
+                ->whereIn('ca_id', $leaves)
+                ->where('is_canceled', 0)
+                ->whereBetween('entry_date', [$startDate, $endDate])
+                ->selectRaw('COALESCE(SUM(CASE WHEN transaction_type = ? THEN amount ELSE 0 END), 0) AS total_dr', [JournalEntry::DEBIT])
+                ->selectRaw('COALESCE(SUM(CASE WHEN transaction_type = ? THEN amount ELSE 0 END), 0) AS total_cr', [JournalEntry::CREDIT]);
+            $this->companyFilter($inDates, $filters);
+            $totals = $inDates->first();
+            $debit = round((float) $totals->total_dr, 2);
+            $credit = round((float) $totals->total_cr, 2);
+            $balance = round($opening + $debit - $credit, 2);
+
+            if ($opening == 0 && $debit == 0 && $credit == 0 && $balance == 0) {
+                continue;
+            }
+
+            $rows[] = [
+                'id' => $child->id,
+                'code' => $child->code,
+                'title' => $child->title,
+                'has_child' => $hasChild,
+                'opening' => $opening,
+                'debit' => $debit,
+                'credit' => $credit,
+                'balance' => $balance,
+            ];
+        }
+
+        $labels = [];
+        if (!empty($filters['company_id'])) {
+            $labels['Company'] = DB::table('companies')->where('id', $filters['company_id'])->value('name');
+        }
+
+        return [
+            'head' => $head,
+            'rows' => $rows,
+            'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+            'labels' => $labels,
+        ];
+    }
+
     // splits the cash amount of a voucher over its other side lines by their amounts;
     // a voucher with no other side line is shown as "Others"
     private function splitCash($cashAmount, array $oppositeLines): array

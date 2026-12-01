@@ -1099,6 +1099,7 @@ class ModuleMenuPermissionSeeder extends Seeder
             'Day Book Report' => 'day-book-report',
             'Book Ledger' => 'book-ledger-report',
             'Daily Cash/Bank Statement (Summary)' => 'daily-cash-statement-report',
+            'Group Ledger' => 'group-ledger-report',
         ];
         foreach ($accountingReports as $menuName => $slug) {
             $reportMenu = Menu::updateOrCreate(

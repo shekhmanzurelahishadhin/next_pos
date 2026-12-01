@@ -80,6 +80,25 @@ export interface DailyCashStatement {
   company: ReportCompany | null;
 }
 
+// one child head of the Group Ledger with the amounts of every head under it
+export interface GroupLedgerRow {
+  id: number;
+  code: string;
+  title: string;
+  has_child: boolean;
+  opening: number;
+  debit: number;
+  credit: number;
+  balance: number;
+}
+
+export interface GroupLedgerReport {
+  head: { id: number; title: string; code: string } | null;
+  rows: GroupLedgerRow[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 const URL = "/reports/accounting";
 
 class AccountingReportService {
@@ -105,6 +124,16 @@ class AccountingReportService {
 
   async dailyCashStatement(filters: Record<string, string>): Promise<DailyCashStatement> {
     const res = await api.get(`${URL}/daily-cash-statement`, { params: filters });
+    return res.data.data;
+  }
+
+  async groupHeads(): Promise<Option[]> {
+    const res = await api.get(`${URL}/group-heads`);
+    return res.data.data;
+  }
+
+  async groupLedger(filters: Record<string, string>): Promise<GroupLedgerReport> {
+    const res = await api.get(`${URL}/group-ledger`, { params: filters });
     return res.data.data;
   }
 

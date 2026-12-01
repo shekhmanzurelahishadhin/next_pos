@@ -401,6 +401,8 @@ Route::prefix('v1')->group(function () {
                 Route::get('book-ledger', [AccountingReportController::class, 'bookLedger']);
                 Route::get('cash-bank-heads', [AccountingReportController::class, 'cashBankHeads']);
                 Route::get('daily-cash-statement', [AccountingReportController::class, 'dailyCashStatement']);
+                Route::get('group-heads', [AccountingReportController::class, 'groupHeads']);
+                Route::get('group-ledger', [AccountingReportController::class, 'groupLedger']);
             });
             Route::prefix('sales')->group(function () {
                 Route::get('sales', [SalesReportController::class, 'sales']);
