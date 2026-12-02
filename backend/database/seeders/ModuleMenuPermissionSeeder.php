@@ -1102,6 +1102,7 @@ class ModuleMenuPermissionSeeder extends Seeder
             'Group Ledger' => 'group-ledger-report',
             'Fixed Asset Schedule' => 'fixed-asset-schedule-report',
             'Receipt And Payment Statement' => 'receipt-payment-statement-report',
+            'Income Statement' => 'income-statement-report',
         ];
         foreach ($accountingReports as $menuName => $slug) {
             $reportMenu = Menu::updateOrCreate(

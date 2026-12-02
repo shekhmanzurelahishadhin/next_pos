@@ -146,6 +146,30 @@ export interface ReceiptPaymentStatement {
   labels: Record<string, string> | [];
 }
 
+export interface IncomeStatementHead {
+  id: number;
+  code: string;
+  title: string;
+  has_child: boolean;
+  amount: number;
+  children?: IncomeStatementHead[];
+}
+
+export interface IncomeStatementSection {
+  id: number;
+  code: string;
+  title: string;
+  total_title: string;
+  total: number;
+  children: IncomeStatementHead[];
+}
+
+export interface IncomeStatement {
+  sections: IncomeStatementSection[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 const URL = "/reports/accounting";
 
 class AccountingReportService {
@@ -191,6 +215,11 @@ class AccountingReportService {
 
   async receiptPaymentStatement(filters: Record<string, string>): Promise<ReceiptPaymentStatement> {
     const res = await api.get(`${URL}/receipt-payment-statement`, { params: filters });
+    return res.data.data;
+  }
+
+  async incomeStatement(filters: Record<string, string>): Promise<IncomeStatement> {
+    const res = await api.get(`${URL}/income-statement`, { params: filters });
     return res.data.data;
   }
 

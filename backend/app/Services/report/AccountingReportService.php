@@ -848,6 +848,106 @@ class AccountingReportService
         return $rows;
     }
 
+    // Income Statement (parts_bazar journalEntry/incomeStatement, "Statement of Profit or Loss")
+    // INCOME and EXPENSE with their child heads (amount in the right column) and the grand children
+    // with an amount above zero (middle column). The amount of a head is all heads under it in the dates,
+    // journal lines and Chart Of AC Openings: income Cr - Dr, expense Dr - Cr.
+    public function incomeStatement(array $filters): array
+    {
+        $sections = [];
+        $sectionHeads = [
+            ['id' => ChartOfAc::INCOME, 'side' => JournalEntry::CREDIT, 'total_title' => 'Gross Income'],
+            ['id' => ChartOfAc::EXPENSE, 'side' => JournalEntry::DEBIT, 'total_title' => 'Total Expenses'],
+        ];
+        foreach ($sectionHeads as $sectionHead) {
+            $head = DB::table('chart_of_acs')->where('id', $sectionHead['id'])->first(['id', 'title', 'code']);
+            if (!$head) {
+                continue;
+            }
+
+            $children = [];
+            $total = 0;
+            foreach ($this->childHeads($head->id) as $child) {
+                $amount = $this->periodAmount($child->id, $sectionHead['side'], $filters);
+                $total += $amount;
+
+                // parts_bazar shows a grand child only when its amount is above zero
+                $grandChildren = [];
+                foreach ($this->childHeads($child->id) as $grandChild) {
+                    $grandAmount = $this->periodAmount($grandChild->id, $sectionHead['side'], $filters);
+                    if ($grandAmount <= 0) {
+                        continue;
+                    }
+                    $grandChildren[] = [
+                        'id' => $grandChild->id,
+                        'code' => $grandChild->code,
+                        'title' => $grandChild->title,
+                        'has_child' => DB::table('chart_of_acs')->where('root', $grandChild->id)->exists(),
+                        'amount' => $grandAmount,
+                    ];
+                }
+
+                $children[] = [
+                    'id' => $child->id,
+                    'code' => $child->code,
+                    'title' => $child->title,
+                    'has_child' => DB::table('chart_of_acs')->where('root', $child->id)->exists(),
+                    'amount' => $amount,
+                    'children' => $grandChildren,
+                ];
+            }
+
+            $sections[] = [
+                'id' => $head->id,
+                'code' => $head->code,
+                'title' => $head->title,
+                'total_title' => $sectionHead['total_title'],
+                'total' => round($total, 2),
+                'children' => $children,
+            ];
+        }
+
+        $labels = [];
+        if (!empty($filters['company_id'])) {
+            $labels['Company'] = DB::table('companies')->where('id', $filters['company_id'])->value('name');
+        }
+
+        return [
+            'sections' => $sections,
+            'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+            'labels' => $labels,
+        ];
+    }
+
+    private function childHeads($rootId)
+    {
+        return DB::table('chart_of_acs')->where('root', $rootId)->orderBy('id')->get(['id', 'title', 'code']);
+    }
+
+    // amount of a head and every head under it in the dates, journal lines and openings;
+    // $side is the side that adds (Cr for income, Dr for expense)
+    private function periodAmount($caId, $side, array $filters): float
+    {
+        $ids = $this->subtree($caId);
+        $ids[] = (int) $caId;
+
+        $journal = DB::table('journal_entries')
+            ->whereIn('ca_id', $ids)
+            ->where('is_canceled', 0)
+            ->whereBetween('entry_date', [$filters['start_date'], $filters['end_date']])
+            ->selectRaw('COALESCE(SUM(CASE WHEN transaction_type = ? THEN amount ELSE -amount END), 0) AS amount', [$side]);
+        $this->companyFilter($journal, $filters);
+        $amount = (float) $journal->value('amount');
+
+        $amount += (float) DB::table('chart_of_ac_openings')
+            ->whereIn('ca_id', $ids)
+            ->whereBetween('opening_amount_date', [$filters['start_date'], $filters['end_date']])
+            ->selectRaw('COALESCE(SUM(CASE WHEN transaction_type = ? THEN opening_amount ELSE -opening_amount END), 0) AS amount', [$side])
+            ->value('amount');
+
+        return round($amount, 2);
+    }
+
     // whole days between two dates (parts_bazar dateDiffInDays)
     private function daysBetween($fromDate, $toDate): int
     {
