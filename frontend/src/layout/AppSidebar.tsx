@@ -169,6 +169,7 @@ const navItems: NavItem[] = [
       { group: "Report", name: "Bank Cheque Book Report", path: "/accounting/report/bank-cheque-book", requiredPermissions: ["bank-cheque-book-report.view"] },
       { group: "Report", name: "Cheque Book Wise Payment Statement", path: "/accounting/report/cheque-book-wise-payment", requiredPermissions: ["cheque-book-wise-payment-report.view"] },
       { group: "Report", name: "Cost Center Wise Expense Report", path: "/accounting/report/cost-center-wise-expense", requiredPermissions: ["cost-center-wise-expense-report.view"] },
+      { group: "Report", name: "Account VS Cost Center Transactions", path: "/accounting/report/account-vs-cost-center", requiredPermissions: ["account-vs-cost-center-report.view"] },
     ],
   },
 ];

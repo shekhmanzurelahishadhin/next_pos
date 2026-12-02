@@ -256,6 +256,21 @@ export interface CostCenterWiseExpense {
   labels: Record<string, string> | [];
 }
 
+export interface AccountVsCostCenterRow {
+  id: number;
+  code: string;
+  title: string;
+  has_child: boolean;
+  amounts: Record<string, number>;
+}
+
+export interface AccountVsCostCenter {
+  cost_centers: { id: number; title: string }[];
+  rows: AccountVsCostCenterRow[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 export interface BankChequeBookReport {
   rows: BankChequeBookRow[];
   company: ReportCompany | null;
@@ -342,6 +357,11 @@ class AccountingReportService {
 
   async costCenterWiseExpense(filters: Record<string, string>): Promise<CostCenterWiseExpense> {
     const res = await api.get(`${URL}/cost-center-wise-expense`, { params: filters });
+    return res.data.data;
+  }
+
+  async accountVsCostCenter(filters: Record<string, string | string[]>): Promise<AccountVsCostCenter> {
+    const res = await api.get(`${URL}/account-vs-cost-center`, { params: filters });
     return res.data.data;
   }
 

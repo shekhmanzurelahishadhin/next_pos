@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 class AccountingReportController extends Controller
 {
     // every accounting report can use the search form lists
-    const ANY_REPORT = 'permission:day-book-report.view|book-ledger-report.view|daily-cash-statement-report.view|group-ledger-report.view';
+    const ANY_REPORT = 'permission:day-book-report.view|book-ledger-report.view|daily-cash-statement-report.view|group-ledger-report.view|account-vs-cost-center-report.view';
 
     public function __construct(private AccountingReportService $service, private JournalEntryService $journalService)
     {
@@ -29,6 +29,7 @@ class AccountingReportController extends Controller
         $this->middleware('permission:bank-cheque-book-report.view')->only('bankChequeBookReport');
         $this->middleware('permission:cheque-book-wise-payment-report.view')->only('chequeBookWisePayment');
         $this->middleware('permission:cost-center-wise-expense-report.view')->only('costCenterWiseExpense');
+        $this->middleware('permission:account-vs-cost-center-report.view')->only('accountVsCostCenter');
         $this->middleware('permission:bank-cheque-book-report.view|cheque-book-wise-payment-report.view')->only('chequeBanks');
     }
 
@@ -263,5 +264,25 @@ class AccountingReportController extends Controller
         ]);
 
         return ApiResponse::success($this->service->costCenterWiseExpense($filters), 'Cost center wise expense report retrieve successfully');
+    }
+
+    public function accountVsCostCenter(Request $request)
+    {
+        // parts_bazar: dates are needed, the cost centers can be many or none (none = every cost center used)
+        $message = 'Please select date range!';
+        $filters = $request->validate([
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'company_id' => 'nullable|integer|exists:companies,id',
+            'cost_center_ids' => 'nullable|array',
+            'cost_center_ids.*' => 'integer|exists:cost_centers,id',
+        ], [
+            'start_date.required' => $message,
+            'end_date.required' => $message,
+            'company_id.exists' => 'Company is invalid.',
+            'cost_center_ids.*.exists' => 'Cost Center is invalid.',
+        ]);
+
+        return ApiResponse::success($this->service->accountVsCostCenter($filters), 'Account vs cost center transactions report retrieve successfully');
     }
 }

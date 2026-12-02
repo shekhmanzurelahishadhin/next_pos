@@ -1256,6 +1256,102 @@ class AccountingReportService
         ];
     }
 
+    // Account VS Cost Center Transactions (parts_bazar journalEntry/accountVsCostCenterTransactionsReport):
+    // one line per account head used with the cost centers, one column per cost center
+    public function accountVsCostCenter(array $filters): array
+    {
+        $baseQuery = DB::table('journal_entries')
+            ->where('is_canceled', 0)
+            ->whereNotNull('cost_center_id')
+            ->whereBetween('entry_date', [$filters['start_date'], $filters['end_date']]);
+        $this->companyFilter($baseQuery, $filters);
+
+        // no cost center picked: every cost center used in the dates (like parts_bazar)
+        $centerIds = [];
+        if (!empty($filters['cost_center_ids'])) {
+            foreach ($filters['cost_center_ids'] as $centerId) {
+                $centerIds[] = (int) $centerId;
+            }
+        } else {
+            $usedQuery = clone $baseQuery;
+            $usedRows = $usedQuery->select('cost_center_id')->groupBy('cost_center_id')->orderBy('cost_center_id')->get();
+            foreach ($usedRows as $usedRow) {
+                $centerIds[] = (int) $usedRow->cost_center_id;
+            }
+        }
+
+        $centers = [];
+        if (count($centerIds) > 0) {
+            $centerRows = DB::table('cost_centers')->whereIn('id', $centerIds)->get(['id', 'title', 'code']);
+            $centerById = [];
+            foreach ($centerRows as $center) {
+                $centerById[$center->id] = $center;
+            }
+            // keep the order the cost centers were picked in
+            foreach ($centerIds as $centerId) {
+                if (isset($centerById[$centerId])) {
+                    $center = $centerById[$centerId];
+                    $centers[] = ['id' => $center->id, 'title' => $this->costCenterName($center->title, $center->code)];
+                }
+            }
+        }
+
+        // Dr adds and Cr takes away for every head and cost center
+        $amounts = [];
+        if (count($centerIds) > 0) {
+            $lineQuery = clone $baseQuery;
+            $lines = $lineQuery
+                ->whereIn('cost_center_id', $centerIds)
+                ->select('ca_id', 'cost_center_id', 'transaction_type', DB::raw('SUM(amount) as total'))
+                ->groupBy('ca_id', 'cost_center_id', 'transaction_type')
+                ->get();
+            foreach ($lines as $line) {
+                $amount = (float) $line->total;
+                if ($line->transaction_type == JournalEntry::CREDIT) {
+                    $amount = -$amount;
+                }
+                if (!isset($amounts[$line->ca_id])) {
+                    $amounts[$line->ca_id] = [];
+                }
+                if (!isset($amounts[$line->ca_id][$line->cost_center_id])) {
+                    $amounts[$line->ca_id][$line->cost_center_id] = 0;
+                }
+                $amounts[$line->ca_id][$line->cost_center_id] += $amount;
+            }
+        }
+
+        // heads in the order of parts_bazar group by ca_id
+        $rows = [];
+        if (count($amounts) > 0) {
+            $heads = DB::table('chart_of_acs')->whereIn('id', array_keys($amounts))->orderBy('id')->get(['id', 'title', 'code']);
+            foreach ($heads as $head) {
+                $headAmounts = [];
+                foreach ($amounts[$head->id] as $centerId => $amount) {
+                    $headAmounts[(string) $centerId] = round($amount, 2);
+                }
+                $rows[] = [
+                    'id' => $head->id,
+                    'code' => $head->code,
+                    'title' => $head->title,
+                    'has_child' => DB::table('chart_of_acs')->where('root', $head->id)->exists(),
+                    'amounts' => $headAmounts,
+                ];
+            }
+        }
+
+        $labels = [];
+        if (!empty($filters['company_id'])) {
+            $labels['Company'] = DB::table('companies')->where('id', $filters['company_id'])->value('name');
+        }
+
+        return [
+            'cost_centers' => $centers,
+            'rows' => $rows,
+            'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+            'labels' => $labels,
+        ];
+    }
+
     // the child heads of a group, or the group itself when it has no child
     private function groupOrSelf($rootId)
     {
