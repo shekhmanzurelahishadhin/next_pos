@@ -21,6 +21,7 @@ class AccountingReportController extends Controller
         $this->middleware('permission:daily-cash-statement-report.view')->only('cashBankHeads', 'dailyCashStatement');
         $this->middleware('permission:group-ledger-report.view')->only('groupHeads', 'groupLedger');
         $this->middleware('permission:fixed-asset-schedule-report.view')->only('fixedAssetSchedule');
+        $this->middleware('permission:receipt-payment-statement-report.view')->only('receiptAndPaymentStatement');
     }
 
     public function options()
@@ -133,5 +134,21 @@ class AccountingReportController extends Controller
         ]);
 
         return ApiResponse::success($this->service->fixedAssetSchedule($filters), 'Fixed asset schedule retrieve successfully');
+    }
+
+    public function receiptAndPaymentStatement(Request $request)
+    {
+        // parts_bazar: "Warning! Please select date range!"
+        $message = 'Please select date range!';
+        $filters = $request->validate([
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'company_id' => 'nullable|integer',
+        ], [
+            'start_date.required' => $message,
+            'end_date.required' => $message,
+        ]);
+
+        return ApiResponse::success($this->service->receiptAndPaymentStatement($filters), 'Receipt and payment statement retrieve successfully');
     }
 }

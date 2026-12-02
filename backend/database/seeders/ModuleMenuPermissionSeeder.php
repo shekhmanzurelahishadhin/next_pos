@@ -1101,6 +1101,7 @@ class ModuleMenuPermissionSeeder extends Seeder
             'Daily Cash/Bank Statement (Summary)' => 'daily-cash-statement-report',
             'Group Ledger' => 'group-ledger-report',
             'Fixed Asset Schedule' => 'fixed-asset-schedule-report',
+            'Receipt And Payment Statement' => 'receipt-payment-statement-report',
         ];
         foreach ($accountingReports as $menuName => $slug) {
             $reportMenu = Menu::updateOrCreate(

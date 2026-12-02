@@ -127,6 +127,25 @@ export interface FixedAssetSchedule {
   labels: Record<string, string> | [];
 }
 
+export interface ReceiptPaymentLine {
+  key: string;
+  voucher_no: string;
+  entry_date: string;
+  particular: string;
+  narration: string | null;
+  ca_id: number;
+  amount: number;
+}
+
+export interface ReceiptPaymentStatement {
+  heads: { id: number; title: string }[];
+  openings: Record<string, number>;
+  receipts: ReceiptPaymentLine[];
+  payments: ReceiptPaymentLine[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 const URL = "/reports/accounting";
 
 class AccountingReportService {
@@ -167,6 +186,11 @@ class AccountingReportService {
 
   async fixedAssetSchedule(filters: Record<string, string>): Promise<FixedAssetSchedule> {
     const res = await api.get(`${URL}/fixed-asset-schedule`, { params: filters });
+    return res.data.data;
+  }
+
+  async receiptPaymentStatement(filters: Record<string, string>): Promise<ReceiptPaymentStatement> {
+    const res = await api.get(`${URL}/receipt-payment-statement`, { params: filters });
     return res.data.data;
   }
 

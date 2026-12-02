@@ -711,6 +711,143 @@ class AccountingReportService
         ];
     }
 
+    // Receipt And Payment Statement (parts_bazar journalEntry/receiptAndPaymentStatementReport)
+    // One column per cash and bank head (heads with no child under CASH IN HAND - ALL and Cash At Bank).
+    //  - Balance B/D: balance of each head before the From Date
+    //  - Receipt: Dr lines of the heads from a Money Receipt, a Supplier Refund or a manual voucher
+    //  - Payment: Cr lines of the heads from a Supplier Payment, a Customer Refund or a manual voucher
+    //  - Balance C/D = Balance B/D + Receipt - Payment
+    // One row per voucher and head.
+    public function receiptAndPaymentStatement(array $filters): array
+    {
+        $startDate = $filters['start_date'];
+        $endDate = $filters['end_date'];
+
+        // cash heads first, then bank heads, like parts_bazar
+        $headIds = array_merge($this->leafHeads(ChartOfAc::CASH_IN_HAND_ALL), $this->leafHeads(ChartOfAc::BANK));
+        $titles = DB::table('chart_of_acs')->whereIn('id', $headIds)->pluck('title', 'id');
+        $heads = [];
+        foreach ($headIds as $headId) {
+            if (isset($titles[$headId])) {
+                $heads[] = ['id' => $headId, 'title' => $titles[$headId]];
+            }
+        }
+
+        // Balance B/D: journal lines before the From Date + head openings up to the To Date
+        $openings = [];
+        foreach ($heads as $head) {
+            $before = DB::table('journal_entries')
+                ->where('ca_id', $head['id'])
+                ->where('is_canceled', 0)
+                ->where('entry_date', '<', $startDate)
+                ->selectRaw('COALESCE(SUM(CASE WHEN transaction_type = ? THEN amount ELSE -amount END), 0) AS balance', [JournalEntry::DEBIT]);
+            $this->companyFilter($before, $filters);
+            $balance = (float) $before->value('balance');
+            $balance += (float) DB::table('chart_of_ac_openings')
+                ->where('ca_id', $head['id'])
+                ->where('opening_amount_date', '<=', $endDate)
+                ->selectRaw('COALESCE(SUM(CASE WHEN transaction_type = ? THEN opening_amount ELSE -opening_amount END), 0) AS balance', [JournalEntry::DEBIT])
+                ->value('balance');
+            $openings[$head['id']] = round($balance, 2);
+        }
+
+        $receipts = $this->receiptPaymentLines($filters, $headIds, JournalEntry::DEBIT, [
+            JournalEntry::MONEY_RECEIPT, JournalEntry::PURCHASE_RETURN_REFUND, JournalEntry::MANUAL,
+        ]);
+        $payments = $this->receiptPaymentLines($filters, $headIds, JournalEntry::CREDIT, [
+            JournalEntry::SUPPLIER_PAYMENT, JournalEntry::SALES_RETURN_REFUND, JournalEntry::MANUAL,
+        ]);
+
+        $labels = [];
+        if (!empty($filters['company_id'])) {
+            $labels['Company'] = DB::table('companies')->where('id', $filters['company_id'])->value('name');
+        }
+
+        return [
+            'heads' => $heads,
+            'openings' => $openings,
+            'receipts' => $receipts,
+            'payments' => $payments,
+            'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+            'labels' => $labels,
+        ];
+    }
+
+    // cash/bank lines of one side in the dates, one row per voucher and head, with the particular:
+    // the customer or supplier of the source, or the other side heads of a manual voucher
+    private function receiptPaymentLines(array $filters, array $headIds, $side, array $sourceTypes): array
+    {
+        if (count($headIds) == 0) {
+            return [];
+        }
+
+        $query = DB::table('journal_entries')
+            ->whereBetween('entry_date', [$filters['start_date'], $filters['end_date']])
+            ->whereIn('ca_id', $headIds)
+            ->where('transaction_type', $side)
+            ->whereIn('entry_source_type', $sourceTypes)
+            ->where('is_canceled', 0)
+            ->groupBy('voucher_type', 'entry_no', 'entry_source_type', 'entry_source_id', 'ca_id')
+            ->orderByRaw('MIN(entry_date), entry_source_type, MIN(id)')
+            ->selectRaw('voucher_type, entry_no, entry_source_type, entry_source_id, ca_id, MIN(entry_date) AS entry_date, MIN(narration) AS narration, SUM(amount) AS amount');
+        $this->companyFilter($query, $filters);
+        $lines = $query->get();
+
+        $formats = DB::table('voucher_types')->pluck('type_format', 'id');
+        $otherSide = JournalEntry::CREDIT;
+        if ($side == JournalEntry::CREDIT) {
+            $otherSide = JournalEntry::DEBIT;
+        }
+        $manualHeads = $this->otherSideHeads($lines);
+
+        $rows = [];
+        foreach ($lines as $line) {
+            $particular = '';
+            if ($line->entry_source_type == JournalEntry::MONEY_RECEIPT) {
+                $particular = (string) DB::table('money_receipts')
+                    ->join('customers', 'customers.id', '=', 'money_receipts.customer_id')
+                    ->where('money_receipts.id', $line->entry_source_id)
+                    ->value('customers.name');
+            } elseif ($line->entry_source_type == JournalEntry::SUPPLIER_PAYMENT) {
+                $particular = (string) DB::table('supplier_payments')
+                    ->join('suppliers', 'suppliers.id', '=', 'supplier_payments.supplier_id')
+                    ->where('supplier_payments.id', $line->entry_source_id)
+                    ->value('suppliers.name');
+            } elseif ($line->entry_source_type == JournalEntry::PURCHASE_RETURN_REFUND) {
+                $particular = (string) DB::table('purchase_returns')
+                    ->join('suppliers', 'suppliers.id', '=', 'purchase_returns.supplier_id')
+                    ->where('purchase_returns.id', $line->entry_source_id)
+                    ->value('suppliers.name');
+            } elseif ($line->entry_source_type == JournalEntry::SALES_RETURN_REFUND) {
+                $particular = (string) DB::table('sale_returns')
+                    ->join('customers', 'customers.id', '=', 'sale_returns.customer_id')
+                    ->where('sale_returns.id', $line->entry_source_id)
+                    ->value('customers.name');
+            } else {
+                $key = $line->voucher_type . '-' . $line->entry_no . '-' . $otherSide;
+                if (isset($manualHeads[$key])) {
+                    $particular = implode(', ', $manualHeads[$key]);
+                }
+            }
+
+            $format = '';
+            if (isset($formats[$line->voucher_type])) {
+                $format = $formats[$line->voucher_type];
+            }
+
+            $rows[] = [
+                'key' => $line->voucher_type . '-' . $line->entry_no . '-' . $line->entry_source_type . '-' . $line->entry_source_id . '-' . $line->ca_id,
+                'voucher_no' => $format . '# ' . $line->entry_no,
+                'entry_date' => $line->entry_date,
+                'particular' => $particular,
+                'narration' => $line->narration,
+                'ca_id' => (int) $line->ca_id,
+                'amount' => round((float) $line->amount, 2),
+            ];
+        }
+        return $rows;
+    }
+
     // whole days between two dates (parts_bazar dateDiffInDays)
     private function daysBetween($fromDate, $toDate): int
     {
