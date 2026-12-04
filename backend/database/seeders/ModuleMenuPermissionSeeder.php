@@ -1104,6 +1104,7 @@ class ModuleMenuPermissionSeeder extends Seeder
             'Receipt And Payment Statement' => 'receipt-payment-statement-report',
             'Income Statement' => 'income-statement-report',
             'Balance Sheet' => 'balance-sheet-report',
+            'Trial Balance' => 'trial-balance-report',
         ];
         foreach ($accountingReports as $menuName => $slug) {
             $reportMenu = Menu::updateOrCreate(

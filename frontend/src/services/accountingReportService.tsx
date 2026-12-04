@@ -189,6 +189,23 @@ export interface BalanceSheet {
   labels: Record<string, string> | [];
 }
 
+export interface TrialBalanceRow {
+  id: number;
+  code: string;
+  title: string;
+  root_id: number;
+  root_title: string | null;
+  has_child: boolean;
+  debit: number;
+  credit: number;
+}
+
+export interface TrialBalance {
+  rows: TrialBalanceRow[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 const URL = "/reports/accounting";
 
 class AccountingReportService {
@@ -244,6 +261,11 @@ class AccountingReportService {
 
   async balanceSheet(filters: Record<string, string>): Promise<BalanceSheet> {
     const res = await api.get(`${URL}/balance-sheet`, { params: filters });
+    return res.data.data;
+  }
+
+  async trialBalance(filters: Record<string, string>): Promise<TrialBalance> {
+    const res = await api.get(`${URL}/trial-balance`, { params: filters });
     return res.data.data;
   }
 

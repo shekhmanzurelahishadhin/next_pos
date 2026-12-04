@@ -969,6 +969,114 @@ class AccountingReportService
         ];
     }
 
+    // Trial Balance (parts_bazar journalEntry/trialBalance): every head with a balance (Dr - Cr),
+    // ordered by its main root, the balance in the Dr or the Cr column.
+    //  - Periodical (report_type 1): openings and journal lines in the dates
+    //  - AS ON (report_type 2): all openings and journal lines up to the To Date
+    public function trialBalance(array $filters): array
+    {
+        $asOn = (int) $filters['report_type'] == 2;
+
+        $journal = DB::table('journal_entries')
+            ->where('is_canceled', 0)
+            ->selectRaw('ca_id, SUM(CASE WHEN transaction_type = ? THEN amount ELSE 0 END) AS total_dr', [JournalEntry::DEBIT])
+            ->selectRaw('SUM(CASE WHEN transaction_type = ? THEN amount ELSE 0 END) AS total_cr', [JournalEntry::CREDIT])
+            ->groupBy('ca_id');
+        $openings = DB::table('chart_of_ac_openings')
+            ->selectRaw('ca_id, SUM(CASE WHEN transaction_type = ? THEN opening_amount ELSE 0 END) AS total_dr', [JournalEntry::DEBIT])
+            ->selectRaw('SUM(CASE WHEN transaction_type = ? THEN opening_amount ELSE 0 END) AS total_cr', [JournalEntry::CREDIT])
+            ->groupBy('ca_id');
+        if ($asOn) {
+            $journal->where('entry_date', '<=', $filters['end_date']);
+            $openings->where('opening_amount_date', '<=', $filters['end_date']);
+        } else {
+            $journal->whereBetween('entry_date', [$filters['start_date'], $filters['end_date']]);
+            $openings->whereBetween('opening_amount_date', [$filters['start_date'], $filters['end_date']]);
+        }
+        $this->companyFilter($journal, $filters);
+
+        // Dr and Cr of every head: openings plus journal lines
+        $debits = [];
+        $credits = [];
+        foreach ($openings->get() as $row) {
+            $debits[$row->ca_id] = (float) $row->total_dr;
+            $credits[$row->ca_id] = (float) $row->total_cr;
+        }
+        foreach ($journal->get() as $row) {
+            if (!isset($debits[$row->ca_id])) {
+                $debits[$row->ca_id] = 0;
+                $credits[$row->ca_id] = 0;
+            }
+            $debits[$row->ca_id] += (float) $row->total_dr;
+            $credits[$row->ca_id] += (float) $row->total_cr;
+        }
+
+        $heads = DB::table('chart_of_acs')
+            ->leftJoin('chart_of_acs as main_root', 'main_root.id', '=', 'chart_of_acs.main_root_id')
+            ->orderBy('chart_of_acs.main_root_id')
+            ->orderBy('chart_of_acs.id')
+            ->get([
+                'chart_of_acs.id', 'chart_of_acs.code', 'chart_of_acs.title', 'chart_of_acs.main_root_id',
+                'main_root.title as main_root_title',
+            ]);
+
+        $parents = DB::table('chart_of_acs')->where('root', '>', 0)->distinct()->pluck('root')->all();
+
+        $rows = [];
+        foreach ($heads as $head) {
+            if (!isset($debits[$head->id])) {
+                continue;
+            }
+            $balance = round($debits[$head->id] - $credits[$head->id], 2);
+            if ($balance == 0) {
+                continue;
+            }
+
+            // a head on the top level is its own root
+            $rootId = (int) $head->main_root_id;
+            $rootTitle = $head->main_root_title;
+            if ($rootId == 0) {
+                $rootId = (int) $head->id;
+                $rootTitle = $head->title;
+            }
+
+            $debit = 0;
+            $credit = 0;
+            if ($balance > 0) {
+                $debit = $balance;
+            } else {
+                $credit = abs($balance);
+            }
+
+            $rows[] = [
+                'id' => $head->id,
+                'code' => $head->code,
+                'title' => $head->title,
+                'root_id' => $rootId,
+                'root_title' => $rootTitle,
+                'has_child' => in_array($head->id, $parents),
+                'debit' => $debit,
+                'credit' => $credit,
+            ];
+        }
+
+        $labels = [];
+        if ($asOn) {
+            $labels['Report Type'] = 'AS ON';
+        } else {
+            $labels['Report Type'] = 'Periodical';
+        }
+        if (!empty($filters['company_id'])) {
+            $labels['Company'] = DB::table('companies')->where('id', $filters['company_id'])->value('name');
+        }
+
+        return [
+            'rows' => $rows,
+            'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+            'labels' => $labels,
+        ];
+    }
+
     // the child heads of a group, or the group itself when it has no child
     private function groupOrSelf($rootId)
     {

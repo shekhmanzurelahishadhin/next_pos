@@ -165,6 +165,7 @@ const navItems: NavItem[] = [
       { group: "Report", name: "Receipt And Payment Statement", path: "/accounting/report/receipt-payment-statement", requiredPermissions: ["receipt-payment-statement-report.view"] },
       { group: "Report", name: "Income Statement", path: "/accounting/report/income-statement", requiredPermissions: ["income-statement-report.view"] },
       { group: "Report", name: "Balance Sheet", path: "/accounting/report/balance-sheet", requiredPermissions: ["balance-sheet-report.view"] },
+      { group: "Report", name: "Trial Balance", path: "/accounting/report/trial-balance", requiredPermissions: ["trial-balance-report.view"] },
     ],
   },
 ];

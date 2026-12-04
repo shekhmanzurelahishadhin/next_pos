@@ -24,6 +24,7 @@ class AccountingReportController extends Controller
         $this->middleware('permission:receipt-payment-statement-report.view')->only('receiptAndPaymentStatement');
         $this->middleware('permission:income-statement-report.view')->only('incomeStatement');
         $this->middleware('permission:balance-sheet-report.view')->only('balanceSheet');
+        $this->middleware('permission:trial-balance-report.view')->only('trialBalance');
     }
 
     public function options()
@@ -184,5 +185,24 @@ class AccountingReportController extends Controller
         ]);
 
         return ApiResponse::success($this->service->balanceSheet($filters), 'Balance sheet retrieve successfully');
+    }
+
+    public function trialBalance(Request $request)
+    {
+        // parts_bazar: "Warning! Please select date range!" and "Warning! Please Select Report Type!"
+        $message = 'Please select date range!';
+        $filters = $request->validate([
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'report_type' => 'required|in:1,2',
+            'company_id' => 'nullable|integer',
+        ], [
+            'start_date.required' => $message,
+            'end_date.required' => $message,
+            'report_type.required' => 'Please Select Report Type!',
+            'report_type.in' => 'Report Type is invalid.',
+        ]);
+
+        return ApiResponse::success($this->service->trialBalance($filters), 'Trial balance retrieve successfully');
     }
 }

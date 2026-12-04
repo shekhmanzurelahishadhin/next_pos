@@ -407,6 +407,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('receipt-payment-statement', [AccountingReportController::class, 'receiptAndPaymentStatement']);
                 Route::get('income-statement', [AccountingReportController::class, 'incomeStatement']);
                 Route::get('balance-sheet', [AccountingReportController::class, 'balanceSheet']);
+                Route::get('trial-balance', [AccountingReportController::class, 'trialBalance']);
             });
             Route::prefix('sales')->group(function () {
                 Route::get('sales', [SalesReportController::class, 'sales']);
