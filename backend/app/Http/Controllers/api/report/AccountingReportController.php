@@ -23,6 +23,7 @@ class AccountingReportController extends Controller
         $this->middleware('permission:fixed-asset-schedule-report.view')->only('fixedAssetSchedule');
         $this->middleware('permission:receipt-payment-statement-report.view')->only('receiptAndPaymentStatement');
         $this->middleware('permission:income-statement-report.view')->only('incomeStatement');
+        $this->middleware('permission:balance-sheet-report.view')->only('balanceSheet');
     }
 
     public function options()
@@ -167,5 +168,21 @@ class AccountingReportController extends Controller
         ]);
 
         return ApiResponse::success($this->service->incomeStatement($filters), 'Income statement retrieve successfully');
+    }
+
+    public function balanceSheet(Request $request)
+    {
+        // parts_bazar: "Warning! Please select date range!"
+        $message = 'Please select date range!';
+        $filters = $request->validate([
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'company_id' => 'nullable|integer',
+        ], [
+            'start_date.required' => $message,
+            'end_date.required' => $message,
+        ]);
+
+        return ApiResponse::success($this->service->balanceSheet($filters), 'Balance sheet retrieve successfully');
     }
 }

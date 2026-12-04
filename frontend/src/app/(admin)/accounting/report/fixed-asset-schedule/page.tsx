@@ -44,7 +44,22 @@ export default function FixedAssetSchedulePage() {
   useEffect(() => {
     document.title = "Fixed Asset Schedule | Multibrand POS";
     loadCompanies();
+    searchFromLink();
   }, []);
+
+  // the Balance Sheet opens this page with ?start_date=..&end_date=.. (parts_bazar fixedAssetSchedulePopupView)
+  function searchFromLink() {
+    const params = new URLSearchParams(window.location.search);
+    const startDate = params.get("start_date");
+    const endDate = params.get("end_date");
+    if (!startDate || !endDate) {
+      return;
+    }
+    const linkForm: SearchForm = { start_date: startDate, end_date: endDate, company_id: params.get("company_id") || "" };
+    setForm(linkForm);
+    setFormKey((old) => old + 1);
+    loadReport(linkForm);
+  }
 
   async function loadCompanies() {
     try {
@@ -79,12 +94,15 @@ export default function FixedAssetSchedulePage() {
       return;
     }
     setError("");
+    loadReport(form);
+  }
 
+  async function loadReport(searchForm: SearchForm) {
     setLoading(true);
     try {
-      const result = await accountingReportService.fixedAssetSchedule(filledFields(form));
+      const result = await accountingReportService.fixedAssetSchedule(filledFields(searchForm));
       setReport(result);
-      setSearchedForm(form);
+      setSearchedForm(searchForm);
     } catch (err) {
       toast.error(apiErrorMessage(err));
     } finally {

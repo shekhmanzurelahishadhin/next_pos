@@ -919,6 +919,119 @@ class AccountingReportService
         ];
     }
 
+    // Balance Sheet (parts_bazar journalEntry/balanceSheet, "Statement of financial position")
+    // Balances on the To Date (journal lines and Chart Of AC Openings up to the To Date):
+    //  - Non-Current Assets: Property, Plant and Equipment = written down value of the Fixed Asset Schedule
+    //  - Current Assets: the child heads of CURRENT ASSET (Dr - Cr)
+    //  - Capital and Reserve: Profit & Loss A/C (income - expenses - depreciation up to the To Date)
+    //    and the child heads of SHAREHOLDERS EQUITY (Cr - Dr)
+    //  - Non-Current Liability: the heads with no child under NON-CURRENT LIABILITY (Cr - Dr)
+    //  - Current Liabilities: the child heads of CURRENT LIABILITY (Cr - Dr)
+    // A head of a group is left out when its balance is zero, like parts_bazar.
+    public function balanceSheet(array $filters): array
+    {
+        $endDate = $filters['end_date'];
+
+        // written down value and depreciation of the fixed assets on the To Date
+        $schedule = $this->fixedAssetSchedule($filters);
+        $writtenDownValue = 0;
+        $depreciation = 0;
+        foreach ($schedule['assets'] as $asset) {
+            $writtenDownValue += $asset['total_cost'] - $asset['total_depreciation'];
+            $depreciation += $asset['total_depreciation'];
+        }
+        $writtenDownValue = round($writtenDownValue, 2);
+
+        $currentAssets = $this->balanceRows($this->groupOrSelf(ChartOfAc::CURRENT_ASSET), JournalEntry::DEBIT, $endDate, $filters, true);
+        $equity = $this->balanceRows($this->groupOrSelf(ChartOfAc::EQUITY), JournalEntry::CREDIT, $endDate, $filters, true);
+        $nonCurrentLiabilities = $this->balanceRows($this->leafOrSelf(ChartOfAc::LONG_TERM_LIABILITY), JournalEntry::CREDIT, $endDate, $filters, false);
+        $currentLiabilities = $this->balanceRows($this->groupOrSelf(ChartOfAc::CURRENT_LA), JournalEntry::CREDIT, $endDate, $filters, true);
+
+        // Profit & Loss A/C: income - expenses up to the To Date, less the depreciation of the fixed assets
+        $income = $this->balanceUpTo(ChartOfAc::INCOME, JournalEntry::CREDIT, $endDate, $filters);
+        $expenses = $this->balanceUpTo(ChartOfAc::EXPENSE, JournalEntry::DEBIT, $endDate, $filters);
+        $profitLoss = round($income - $expenses - $depreciation, 2);
+
+        $labels = [];
+        if (!empty($filters['company_id'])) {
+            $labels['Company'] = DB::table('companies')->where('id', $filters['company_id'])->value('name');
+        }
+
+        return [
+            'property_plant_equipment' => $writtenDownValue,
+            'current_assets' => $currentAssets,
+            'profit_loss' => $profitLoss,
+            'equity' => $equity,
+            'non_current_liabilities' => $nonCurrentLiabilities,
+            'current_liabilities' => $currentLiabilities,
+            'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+            'labels' => $labels,
+        ];
+    }
+
+    // the child heads of a group, or the group itself when it has no child
+    private function groupOrSelf($rootId)
+    {
+        $heads = $this->childHeads($rootId);
+        if (count($heads) == 0) {
+            $heads = DB::table('chart_of_acs')->where('id', $rootId)->get(['id', 'title', 'code']);
+        }
+        return $heads;
+    }
+
+    // the heads with no child under a group, or the group itself (parts_bazar noChild)
+    private function leafOrSelf($rootId)
+    {
+        $ids = $this->leafHeads($rootId);
+        if (count($ids) == 0) {
+            $ids = [$rootId];
+        }
+        return DB::table('chart_of_acs')->whereIn('id', $ids)->orderBy('id')->get(['id', 'title', 'code']);
+    }
+
+    private function balanceRows($heads, $side, $endDate, array $filters, $skipZero): array
+    {
+        $rows = [];
+        foreach ($heads as $head) {
+            $balance = $this->balanceUpTo($head->id, $side, $endDate, $filters);
+            if ($skipZero && $balance == 0) {
+                continue;
+            }
+            $rows[] = [
+                'id' => $head->id,
+                'code' => $head->code,
+                'title' => $head->title,
+                'has_child' => DB::table('chart_of_acs')->where('root', $head->id)->exists(),
+                'amount' => $balance,
+            ];
+        }
+        return $rows;
+    }
+
+    // balance of a head and every head under it on the date: journal lines and openings up to the date;
+    // $side is the side that adds (Dr for assets, Cr for equity and liabilities)
+    private function balanceUpTo($caId, $side, $endDate, array $filters): float
+    {
+        $ids = $this->subtree($caId);
+        $ids[] = (int) $caId;
+
+        $journal = DB::table('journal_entries')
+            ->whereIn('ca_id', $ids)
+            ->where('is_canceled', 0)
+            ->where('entry_date', '<=', $endDate)
+            ->selectRaw('COALESCE(SUM(CASE WHEN transaction_type = ? THEN amount ELSE -amount END), 0) AS amount', [$side]);
+        $this->companyFilter($journal, $filters);
+        $amount = (float) $journal->value('amount');
+
+        $amount += (float) DB::table('chart_of_ac_openings')
+            ->whereIn('ca_id', $ids)
+            ->where('opening_amount_date', '<=', $endDate)
+            ->selectRaw('COALESCE(SUM(CASE WHEN transaction_type = ? THEN opening_amount ELSE -opening_amount END), 0) AS amount', [$side])
+            ->value('amount');
+
+        return round($amount, 2);
+    }
+
     private function childHeads($rootId)
     {
         return DB::table('chart_of_acs')->where('root', $rootId)->orderBy('id')->get(['id', 'title', 'code']);

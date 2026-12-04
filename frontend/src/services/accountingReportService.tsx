@@ -170,6 +170,25 @@ export interface IncomeStatement {
   labels: Record<string, string> | [];
 }
 
+export interface BalanceSheetHead {
+  id: number;
+  code: string;
+  title: string;
+  has_child: boolean;
+  amount: number;
+}
+
+export interface BalanceSheet {
+  property_plant_equipment: number;
+  current_assets: BalanceSheetHead[];
+  profit_loss: number;
+  equity: BalanceSheetHead[];
+  non_current_liabilities: BalanceSheetHead[];
+  current_liabilities: BalanceSheetHead[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 const URL = "/reports/accounting";
 
 class AccountingReportService {
@@ -220,6 +239,11 @@ class AccountingReportService {
 
   async incomeStatement(filters: Record<string, string>): Promise<IncomeStatement> {
     const res = await api.get(`${URL}/income-statement`, { params: filters });
+    return res.data.data;
+  }
+
+  async balanceSheet(filters: Record<string, string>): Promise<BalanceSheet> {
+    const res = await api.get(`${URL}/balance-sheet`, { params: filters });
     return res.data.data;
   }
 

@@ -1103,6 +1103,7 @@ class ModuleMenuPermissionSeeder extends Seeder
             'Fixed Asset Schedule' => 'fixed-asset-schedule-report',
             'Receipt And Payment Statement' => 'receipt-payment-statement-report',
             'Income Statement' => 'income-statement-report',
+            'Balance Sheet' => 'balance-sheet-report',
         ];
         foreach ($accountingReports as $menuName => $slug) {
             $reportMenu = Menu::updateOrCreate(
