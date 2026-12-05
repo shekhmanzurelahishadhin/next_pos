@@ -166,6 +166,7 @@ const navItems: NavItem[] = [
       { group: "Report", name: "Income Statement", path: "/accounting/report/income-statement", requiredPermissions: ["income-statement-report.view"] },
       { group: "Report", name: "Balance Sheet", path: "/accounting/report/balance-sheet", requiredPermissions: ["balance-sheet-report.view"] },
       { group: "Report", name: "Trial Balance", path: "/accounting/report/trial-balance", requiredPermissions: ["trial-balance-report.view"] },
+      { group: "Report", name: "Bank Cheque Book Report", path: "/accounting/report/bank-cheque-book", requiredPermissions: ["bank-cheque-book-report.view"] },
     ],
   },
 ];

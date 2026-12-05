@@ -206,6 +206,23 @@ export interface TrialBalance {
   labels: Record<string, string> | [];
 }
 
+export interface BankChequeBookRow {
+  bank_id: number;
+  bank_name: string | null;
+  book_no: string;
+  starts_with: string;
+  ends_with: string;
+  total_leaf: number;
+  active_leaf: number;
+  used_leaf: number;
+}
+
+export interface BankChequeBookReport {
+  rows: BankChequeBookRow[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 const URL = "/reports/accounting";
 
 class AccountingReportService {
@@ -266,6 +283,16 @@ class AccountingReportService {
 
   async trialBalance(filters: Record<string, string>): Promise<TrialBalance> {
     const res = await api.get(`${URL}/trial-balance`, { params: filters });
+    return res.data.data;
+  }
+
+  async chequeBanks(): Promise<Option[]> {
+    const res = await api.get(`${URL}/cheque-banks`);
+    return res.data.data;
+  }
+
+  async bankChequeBookReport(filters: Record<string, string>): Promise<BankChequeBookReport> {
+    const res = await api.get(`${URL}/bank-cheque-book`, { params: filters });
     return res.data.data;
   }
 

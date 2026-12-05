@@ -4,6 +4,7 @@ namespace App\Http\Controllers\api\report;
 
 use App\Helpers\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Models\accounting\ChartOfAc;
 use App\Services\accounting\JournalEntryService;
 use App\Services\report\AccountingReportService;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class AccountingReportController extends Controller
         $this->middleware('permission:income-statement-report.view')->only('incomeStatement');
         $this->middleware('permission:balance-sheet-report.view')->only('balanceSheet');
         $this->middleware('permission:trial-balance-report.view')->only('trialBalance');
+        $this->middleware('permission:bank-cheque-book-report.view')->only('chequeBanks', 'bankChequeBookReport');
     }
 
     public function options()
@@ -204,5 +206,23 @@ class AccountingReportController extends Controller
         ]);
 
         return ApiResponse::success($this->service->trialBalance($filters), 'Trial balance retrieve successfully');
+    }
+
+    // bank heads for the cheque book reports (parts_bazar ChartOfAc::childDropdownList(BANK))
+    public function chequeBanks()
+    {
+        return ApiResponse::success(ChartOfAc::bankOptions(), 'Banks');
+    }
+
+    public function bankChequeBookReport(Request $request)
+    {
+        // parts_bazar has no required field: an empty bank shows every bank
+        $filters = $request->validate([
+            'bank_id' => 'nullable|integer|exists:chart_of_acs,id',
+        ], [
+            'bank_id.exists' => 'Bank is invalid.',
+        ]);
+
+        return ApiResponse::success($this->service->bankChequeBookReport($filters), 'Bank cheque book report retrieve successfully');
     }
 }

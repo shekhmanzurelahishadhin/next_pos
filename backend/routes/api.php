@@ -408,6 +408,8 @@ Route::prefix('v1')->group(function () {
                 Route::get('income-statement', [AccountingReportController::class, 'incomeStatement']);
                 Route::get('balance-sheet', [AccountingReportController::class, 'balanceSheet']);
                 Route::get('trial-balance', [AccountingReportController::class, 'trialBalance']);
+                Route::get('cheque-banks', [AccountingReportController::class, 'chequeBanks']);
+                Route::get('bank-cheque-book', [AccountingReportController::class, 'bankChequeBookReport']);
             });
             Route::prefix('sales')->group(function () {
                 Route::get('sales', [SalesReportController::class, 'sales']);

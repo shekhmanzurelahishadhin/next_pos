@@ -3,6 +3,7 @@
 namespace App\Services\report;
 
 use App\Models\accounting\ChartOfAc;
+use App\Models\accounting\ChequeBook;
 use App\Models\accounting\JournalEntry;
 use App\Models\accounting\VoucherType;
 use Illuminate\Support\Facades\DB;
@@ -1073,6 +1074,59 @@ class AccountingReportService
         return [
             'rows' => $rows,
             'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+            'labels' => $labels,
+        ];
+    }
+
+    // Bank Cheque Book Report (parts_bazar chequeBook/bankChequeBookReport, "Cheque Book Register Summary"):
+    // one line per bank and book with the first and last leaf, the number of leaves,
+    // the active leaves and the used leaves (used or canceled)
+    public function bankChequeBookReport(array $filters): array
+    {
+        $query = DB::table('cheque_books')
+            ->leftJoin('chart_of_acs as bank', 'bank.id', '=', 'cheque_books.bank_id')
+            ->selectRaw('cheque_books.bank_id, cheque_books.book_no, MAX(bank.title) AS bank_name')
+            ->selectRaw('MIN(cheque_books.id) AS first_id, MAX(cheque_books.id) AS last_id, COUNT(cheque_books.id) AS total_leaf')
+            ->selectRaw('SUM(CASE WHEN cheque_books.status = ? THEN 1 ELSE 0 END) AS active_leaf', [ChequeBook::ACTIVE])
+            ->selectRaw('SUM(CASE WHEN cheque_books.status IN (?, ?) THEN 1 ELSE 0 END) AS used_leaf', [ChequeBook::CLEARED, ChequeBook::CANCELED])
+            ->groupBy('cheque_books.bank_id', 'cheque_books.book_no')
+            ->orderBy('cheque_books.bank_id')
+            ->orderBy('cheque_books.book_no');
+        if (!empty($filters['bank_id'])) {
+            $query->where('cheque_books.bank_id', $filters['bank_id']);
+        }
+        $books = $query->get();
+
+        // first and last leaf of every book, by the order they were added (parts_bazar id order)
+        $leafIds = [];
+        foreach ($books as $book) {
+            $leafIds[] = $book->first_id;
+            $leafIds[] = $book->last_id;
+        }
+        $chequeNos = DB::table('cheque_books')->whereIn('id', $leafIds)->pluck('cheque_no', 'id');
+
+        $rows = [];
+        foreach ($books as $book) {
+            $rows[] = [
+                'bank_id' => $book->bank_id,
+                'bank_name' => $book->bank_name,
+                'book_no' => $book->book_no,
+                'starts_with' => $chequeNos[$book->first_id] ?? '',
+                'ends_with' => $chequeNos[$book->last_id] ?? '',
+                'total_leaf' => (int) $book->total_leaf,
+                'active_leaf' => (int) $book->active_leaf,
+                'used_leaf' => (int) $book->used_leaf,
+            ];
+        }
+
+        $labels = [];
+        if (!empty($filters['bank_id'])) {
+            $labels['Bank'] = DB::table('chart_of_acs')->where('id', $filters['bank_id'])->value('title');
+        }
+
+        return [
+            'rows' => $rows,
+            'company' => $this->inventoryReports->company(null),
             'labels' => $labels,
         ];
     }
