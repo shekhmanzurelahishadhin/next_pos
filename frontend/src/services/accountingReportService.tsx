@@ -217,6 +217,24 @@ export interface BankChequeBookRow {
   used_leaf: number;
 }
 
+export interface ChequePaymentRow {
+  id: number;
+  bank_name: string | null;
+  book_no: string;
+  used_date: string;
+  supplier_name: string | null;
+  voucher_no: string;
+  cheque_no: string;
+  status: string;
+  amount: number;
+}
+
+export interface ChequeBookWisePayment {
+  rows: ChequePaymentRow[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 export interface BankChequeBookReport {
   rows: BankChequeBookRow[];
   company: ReportCompany | null;
@@ -293,6 +311,11 @@ class AccountingReportService {
 
   async bankChequeBookReport(filters: Record<string, string>): Promise<BankChequeBookReport> {
     const res = await api.get(`${URL}/bank-cheque-book`, { params: filters });
+    return res.data.data;
+  }
+
+  async chequeBookWisePayment(filters: Record<string, string | string[]>): Promise<ChequeBookWisePayment> {
+    const res = await api.get(`${URL}/cheque-book-wise-payment`, { params: filters });
     return res.data.data;
   }
 

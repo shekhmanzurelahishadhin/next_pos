@@ -26,7 +26,9 @@ class AccountingReportController extends Controller
         $this->middleware('permission:income-statement-report.view')->only('incomeStatement');
         $this->middleware('permission:balance-sheet-report.view')->only('balanceSheet');
         $this->middleware('permission:trial-balance-report.view')->only('trialBalance');
-        $this->middleware('permission:bank-cheque-book-report.view')->only('chequeBanks', 'bankChequeBookReport');
+        $this->middleware('permission:bank-cheque-book-report.view')->only('bankChequeBookReport');
+        $this->middleware('permission:cheque-book-wise-payment-report.view')->only('chequeBookWisePayment');
+        $this->middleware('permission:bank-cheque-book-report.view|cheque-book-wise-payment-report.view')->only('chequeBanks');
     }
 
     public function options()
@@ -224,5 +226,23 @@ class AccountingReportController extends Controller
         ]);
 
         return ApiResponse::success($this->service->bankChequeBookReport($filters), 'Bank cheque book report retrieve successfully');
+    }
+
+    public function chequeBookWisePayment(Request $request)
+    {
+        // parts_bazar: Date From and Date To, the banks can be many or none
+        $message = 'Please select date range!';
+        $filters = $request->validate([
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'bank_ids' => 'nullable|array',
+            'bank_ids.*' => 'integer|exists:chart_of_acs,id',
+        ], [
+            'start_date.required' => $message,
+            'end_date.required' => $message,
+            'bank_ids.*.exists' => 'Bank is invalid.',
+        ]);
+
+        return ApiResponse::success($this->service->chequeBookWisePayment($filters), 'Cheque book wise payment statement retrieve successfully');
     }
 }

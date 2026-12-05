@@ -1106,6 +1106,7 @@ class ModuleMenuPermissionSeeder extends Seeder
             'Balance Sheet' => 'balance-sheet-report',
             'Trial Balance' => 'trial-balance-report',
             'Bank Cheque Book Report' => 'bank-cheque-book-report',
+            'Cheque Book Wise Payment Statement' => 'cheque-book-wise-payment-report',
         ];
         foreach ($accountingReports as $menuName => $slug) {
             $reportMenu = Menu::updateOrCreate(

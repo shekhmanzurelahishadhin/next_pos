@@ -1131,6 +1131,61 @@ class AccountingReportService
         ];
     }
 
+    // Cheque Book Wise Payment Statement (parts_bazar chequeBook/chequeBookWisePaymentReport):
+    // every leaf used in the dates, ordered by bank, book and cheque no, with the supplier and the amount
+    public function chequeBookWisePayment(array $filters): array
+    {
+        $query = DB::table('cheque_books')
+            ->leftJoin('chart_of_acs as bank', 'bank.id', '=', 'cheque_books.bank_id')
+            ->leftJoin('suppliers', 'suppliers.id', '=', 'cheque_books.supplier_id')
+            ->whereNotNull('cheque_books.used_date')
+            ->whereRaw('DATE(cheque_books.used_date) BETWEEN ? AND ?', [$filters['start_date'], $filters['end_date']])
+            ->orderBy('cheque_books.bank_id')
+            ->orderBy('cheque_books.book_no')
+            ->orderBy('cheque_books.cheque_no');
+        if (!empty($filters['bank_ids'])) {
+            $query->whereIn('cheque_books.bank_id', $filters['bank_ids']);
+        }
+        $leaves = $query->get([
+            'cheque_books.id', 'cheque_books.bank_id', 'bank.title as bank_name', 'cheque_books.book_no',
+            'cheque_books.cheque_no', 'cheque_books.status', 'cheque_books.used_date', 'cheque_books.used_type',
+            'cheque_books.journal_type', 'cheque_books.journal_no', 'cheque_books.amount', 'suppliers.name as supplier_name',
+        ]);
+
+        $rows = [];
+        foreach ($leaves as $leaf) {
+            // a leaf used by a voucher has no supplier, so the voucher no is shown with it
+            $voucherNo = '';
+            if ($leaf->journal_no) {
+                $voucherNo = VoucherType::voucherNo($leaf->journal_type, $leaf->journal_no);
+            }
+
+            $rows[] = [
+                'id' => $leaf->id,
+                'bank_name' => $leaf->bank_name,
+                'book_no' => $leaf->book_no,
+                'used_date' => substr($leaf->used_date, 0, 10),
+                'supplier_name' => $leaf->supplier_name,
+                'voucher_no' => $voucherNo,
+                'cheque_no' => $leaf->cheque_no,
+                'status' => ChequeBook::STATUS_NAMES[$leaf->status] ?? '',
+                'amount' => round((float) $leaf->amount, 2),
+            ];
+        }
+
+        $labels = [];
+        if (!empty($filters['bank_ids'])) {
+            $names = DB::table('chart_of_acs')->whereIn('id', $filters['bank_ids'])->orderBy('title')->pluck('title')->all();
+            $labels['Bank'] = implode(', ', $names);
+        }
+
+        return [
+            'rows' => $rows,
+            'company' => $this->inventoryReports->company(null),
+            'labels' => $labels,
+        ];
+    }
+
     // the child heads of a group, or the group itself when it has no child
     private function groupOrSelf($rootId)
     {
