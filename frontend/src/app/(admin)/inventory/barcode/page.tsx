@@ -22,7 +22,7 @@ export default function InventoryBarcodePage() {
   const list = useInventoryList(getBarcodes);
 
   useEffect(() => {
-    document.title = "Inventory Barcode | Multibrand POS";
+    document.title = "Inventory Barcode | Next POS";
   }, []);
 
   const columns = useMemo((): ColumnDef<BarcodeRow>[] => [

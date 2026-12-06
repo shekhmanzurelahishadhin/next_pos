@@ -29,7 +29,7 @@ export default function PurchasePricePage() {
   const [selected, setSelected] = useState<ProductPriceRow | null>(null);
 
   useEffect(() => {
-    document.title = "Purchase Price | Multibrand POS";
+    document.title = "Purchase Price | Next POS";
   }, []);
 
   const columns = useMemo((): ColumnDef<ProductPriceRow>[] => [

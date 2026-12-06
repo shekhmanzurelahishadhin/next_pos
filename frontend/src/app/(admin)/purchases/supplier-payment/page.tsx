@@ -53,7 +53,7 @@ export default function CreateSupplierPaymentPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Create Supplier Payment | Multibrand POS";
+    document.title = "Create Supplier Payment | Next POS";
   }, []);
 
   const handleFilterChange = useCallback((name: string, value: string | number) => {

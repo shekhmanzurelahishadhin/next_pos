@@ -186,10 +186,10 @@ function VoucherEntryForm() {
 
   useEffect(() => {
     if (isEdit) {
-      document.title = "Update Voucher | Multibrand POS";
+      document.title = "Update Voucher | Next POS";
       setVoucherType(editType);
     } else {
-      document.title = "Voucher Entry | Multibrand POS";
+      document.title = "Voucher Entry | Next POS";
       setVoucherType(savedType());
     }
   }, [isEdit, editType]);

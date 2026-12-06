@@ -61,7 +61,7 @@ export default function TrialBalancePage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Trial Balance | Multibrand POS";
+    document.title = "Trial Balance | Next POS";
     loadCompanies();
   }, []);
 

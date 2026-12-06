@@ -57,7 +57,7 @@ export default function Lookups() {
   });
 
   useEffect(() => {
-    document.title = "Lookup | Multibrand POS";
+    document.title = "Lookup | Next POS";
   }, []);
 
   return (

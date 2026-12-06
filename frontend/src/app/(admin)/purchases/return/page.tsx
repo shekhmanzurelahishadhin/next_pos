@@ -44,7 +44,7 @@ export default function PurchaseReturnPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Purchase Return | Multibrand POS";
+    document.title = "Purchase Return | Next POS";
     loadOptions("/configure/stores")
       .then(setStores)
       .catch(() => {});

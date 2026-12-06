@@ -56,7 +56,7 @@ export default function GroupLedgerPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Group Ledger | Multibrand POS";
+    document.title = "Group Ledger | Next POS";
     loadHeads();
     loadCompanies();
     searchFromLink();

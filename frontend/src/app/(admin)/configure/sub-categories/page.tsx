@@ -57,7 +57,7 @@ export default function SubCategories() {
   });
 
   useEffect(() => {
-    document.title = "Sub-Category | Multibrand POS";
+    document.title = "Sub-Category | Next POS";
   }, []);
 
   return (

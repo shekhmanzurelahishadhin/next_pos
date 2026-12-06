@@ -59,7 +59,7 @@ export default function VoucherSignatoryPage() {
 
   // the 6 voucher types, for the form and the filter
   useEffect(() => {
-    document.title = "Voucher Signatory Setup | Multibrand POS";
+    document.title = "Voucher Signatory Setup | Next POS";
     accountingSetupService
       .getVoucherTypes()
       .then((types) => {

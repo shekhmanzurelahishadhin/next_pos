@@ -70,7 +70,7 @@ export default function IncomeStatementPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Income Statement | Multibrand POS";
+    document.title = "Income Statement | Next POS";
     loadCompanies();
   }, []);
 

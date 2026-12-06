@@ -51,7 +51,7 @@ export default function InventoryAuditManage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Inventory Audit Manage | Multibrand POS";
+    document.title = "Inventory Audit Manage | Next POS";
     loadOptions("/configure/stores")
       .then(setStores)
       .catch(() => {});

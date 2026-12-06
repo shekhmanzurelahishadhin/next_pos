@@ -53,7 +53,7 @@ export default function PpSpSetups() {
   });
 
   useEffect(() => {
-    document.title = "PP/SP Setup | Multibrand POS";
+    document.title = "PP/SP Setup | Next POS";
   }, []);
 
   return (

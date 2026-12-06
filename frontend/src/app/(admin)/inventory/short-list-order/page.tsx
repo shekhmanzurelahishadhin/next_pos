@@ -51,7 +51,7 @@ function ShortListOrderCreate() {
   const partNumberRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    document.title = "Short List Order Create | Multibrand POS";
+    document.title = "Short List Order Create | Next POS";
     loadOptions("/configure/stores")
       .then(setStores)
       .catch(() => toast.error("Failed to load stores"));

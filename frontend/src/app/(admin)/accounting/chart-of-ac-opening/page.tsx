@@ -97,7 +97,7 @@ export default function ChartOfAcOpeningPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Chart Of AC Opening | Multibrand POS";
+    document.title = "Chart Of AC Opening | Next POS";
     loadLists();
   }, []);
 

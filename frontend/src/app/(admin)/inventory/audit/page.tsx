@@ -111,7 +111,7 @@ function InventoryAuditForm() {
   const ready = auditNameId !== "" && storeId !== "" && locationId !== "";
 
   useEffect(() => {
-    document.title = `${editId ? "Edit Inventory Audit" : "Inventory Audit Entry"} | Multibrand POS`;
+    document.title = `${editId ? "Edit Inventory Audit" : "Inventory Audit Entry"} | Next POS`;
 
     inventoryAuditService.activeAuditNames()
       .then((list) => {

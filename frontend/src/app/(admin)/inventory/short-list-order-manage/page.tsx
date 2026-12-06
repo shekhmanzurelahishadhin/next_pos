@@ -50,7 +50,7 @@ export default function ShortListOrderManage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Manage Short List Order | Multibrand POS";
+    document.title = "Manage Short List Order | Next POS";
     loadOptions("/configure/stores")
       .then(setStores)
       .catch(() => {});

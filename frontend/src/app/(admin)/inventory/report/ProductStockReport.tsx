@@ -41,7 +41,7 @@ export default function ProductStockReport({ kind }: { kind: "alert-qty" | "out-
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    document.title = `${config.title} | Multibrand POS`;
+    document.title = `${config.title} | Next POS`;
     if (config.hasCompanyFilter) {
       loadCompanies();
     }

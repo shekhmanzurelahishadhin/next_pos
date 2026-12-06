@@ -34,7 +34,7 @@ export default function ChequeBookWisePaymentPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Cheque Book Wise Payment Statement | Multibrand POS";
+    document.title = "Cheque Book Wise Payment Statement | Next POS";
     loadBanks();
   }, []);
 

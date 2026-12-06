@@ -62,7 +62,7 @@ export default function StockTransferManage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Stock Transfer Manage | Multibrand POS";
+    document.title = "Stock Transfer Manage | Next POS";
   }, []);
 
   const handleFilterChange = useCallback((name: string, value: string | number) => {

@@ -43,7 +43,7 @@ export default function CustomerDueReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Customer Due Report | Multibrand POS";
+    document.title = "Customer Due Report | Next POS";
     loadCompanies();
   }, []);
 

@@ -50,7 +50,7 @@ export default function CustomersContact() {
   });
 
   useEffect(() => {
-    document.title = "Customers Contact | Multibrand POS";
+    document.title = "Customers Contact | Next POS";
   }, []);
 
   return (

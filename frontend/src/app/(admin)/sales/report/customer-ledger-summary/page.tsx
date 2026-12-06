@@ -32,7 +32,7 @@ export default function CustomerLedgerSummaryReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Customer Ledger Summary | Multibrand POS";
+    document.title = "Customer Ledger Summary | Next POS";
     loadCompanies();
   }, []);
 

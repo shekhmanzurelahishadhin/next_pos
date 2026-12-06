@@ -52,7 +52,7 @@ export default function ProductReportPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    document.title = "Product Report | Multibrand POS";
+    document.title = "Product Report | Next POS";
     loadCategories();
   }, []);
 

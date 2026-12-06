@@ -3,7 +3,7 @@ import { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Sign In",
-  description: "Multibrand POS",
+  description: "Next POS",
 };
 
 export default function SignIn() {

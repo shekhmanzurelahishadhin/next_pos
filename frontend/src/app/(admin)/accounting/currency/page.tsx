@@ -61,7 +61,7 @@ export default function CurrencyPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Currency | Multibrand POS";
+    document.title = "Currency | Next POS";
   }, []);
 
   const handleFilterChange = useCallback((name: string, value: string | number) => {

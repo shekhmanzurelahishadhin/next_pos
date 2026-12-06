@@ -44,7 +44,7 @@ export default function SalesSummaryReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Sales Summary Report | Multibrand POS";
+    document.title = "Sales Summary Report | Next POS";
     loadCompanies();
     loadOptions("/configure/lookups", { type: "customer_type" }).then(setCustomerTypes).catch(() => {});
   }, []);

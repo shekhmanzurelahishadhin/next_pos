@@ -25,7 +25,7 @@ export default function CustomerInfoReportPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    document.title = "Customer Info Report | Multibrand POS";
+    document.title = "Customer Info Report | Next POS";
   }, []);
 
   function setField(name: keyof SearchForm, value: string) {

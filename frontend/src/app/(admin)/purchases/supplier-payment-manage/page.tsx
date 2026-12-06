@@ -50,7 +50,7 @@ export default function ManageSupplierPaymentPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Manage Supplier Payment | Multibrand POS";
+    document.title = "Manage Supplier Payment | Next POS";
   }, []);
 
   const handleFilterChange = useCallback((name: string, value: string | number) => {

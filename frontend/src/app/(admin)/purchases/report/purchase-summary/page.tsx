@@ -32,7 +32,7 @@ export default function PurchaseSummaryReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Purchase Summary Report | Multibrand POS";
+    document.title = "Purchase Summary Report | Next POS";
     loadCompanies();
   }, []);
 

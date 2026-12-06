@@ -32,7 +32,7 @@ export default function SupplierDueReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Supplier Due Report | Multibrand POS";
+    document.title = "Supplier Due Report | Next POS";
     loadCompanies();
   }, []);
 

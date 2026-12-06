@@ -75,7 +75,7 @@ export default function SalesManage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Sales Manage | Multibrand POS";
+    document.title = "Sales Manage | Next POS";
     // the store list is only for the filter, the page still works without it
     loadOptions("/configure/stores")
       .then(setStores)

@@ -50,7 +50,7 @@ function QuotationForm() {
   const product = entry.product;
 
   useEffect(() => {
-    document.title = `${editId ? "Edit Quotation" : "Quotation Form"} | Multibrand POS`;
+    document.title = `${editId ? "Edit Quotation" : "Quotation Form"} | Next POS`;
   }, [editId]);
 
   // Enter in a number box of the product row works like the Add button

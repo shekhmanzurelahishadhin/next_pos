@@ -65,7 +65,7 @@ function PurchaseForm() {
   const changeDate = useCallback((_dates: Date[], dateStr: string) => setHeaderField("purchase_date", dateStr), []);
 
   useEffect(() => {
-    document.title = `${editId ? "Edit Purchase" : "Purchase"} | Multibrand POS`;
+    document.title = `${editId ? "Edit Purchase" : "Purchase"} | Next POS`;
   }, [editId]);
 
   // Enter in a number box of the "Add" row works like the Add button

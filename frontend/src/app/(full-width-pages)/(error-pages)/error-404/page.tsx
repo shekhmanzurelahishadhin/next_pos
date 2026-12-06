@@ -6,7 +6,7 @@ import React from "react";
 
 export const metadata: Metadata = {
   title: "Error 404",
-  description: "Multibrand POS",
+  description: "Next POS",
 };
 
 export default function Error404() {
@@ -46,7 +46,7 @@ export default function Error404() {
       </div>
       {/* <!-- Footer --> */}
       <p className="absolute text-sm text-center text-gray-500 -translate-x-1/2 bottom-6 left-1/2 dark:text-gray-400">
-        &copy; {new Date().getFullYear()} - Multibrand POS
+        &copy; {new Date().getFullYear()} - Next POS
       </p>
     </div>
   );

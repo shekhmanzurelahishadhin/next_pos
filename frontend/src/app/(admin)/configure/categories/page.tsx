@@ -55,7 +55,7 @@ export default function Categories() {
   });
 
   useEffect(() => {
-    document.title = "Category | Multibrand POS";
+    document.title = "Category | Next POS";
   }, []);
 
   return (

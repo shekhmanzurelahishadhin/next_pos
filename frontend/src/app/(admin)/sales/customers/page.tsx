@@ -59,7 +59,7 @@ export default function Customers() {
   });
 
   useEffect(() => {
-    document.title = "Customer | Multibrand POS";
+    document.title = "Customer | Next POS";
   }, []);
 
   return (

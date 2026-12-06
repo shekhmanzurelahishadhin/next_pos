@@ -14,7 +14,7 @@ export default function ScrollSetup() {
   const [codes, setCodes] = useState<ScrollCodes | null>(null);
 
   useEffect(() => {
-    document.title = "Scroll Number Setup | Multibrand POS";
+    document.title = "Scroll Number Setup | Next POS";
     scrollCodeService.getCodes()
       .then(setCodes)
       .catch(() => toast.error("Failed to load scroll codes"));

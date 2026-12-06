@@ -49,7 +49,7 @@ export default function DayBookReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Day Book Report | Multibrand POS";
+    document.title = "Day Book Report | Next POS";
     loadCompanies();
     loadOptionLists();
   }, []);

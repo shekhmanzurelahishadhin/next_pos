@@ -47,7 +47,7 @@ export default function AuthLayout({
                     width={240}
                     height={48}
                     src="/images/logo/auth-logo.svg"
-                    alt="Multibrand POS"
+                    alt="Next POS"
                   />
                 </Link>
                 <p className="text-center text-gray-400 dark:text-white/60">

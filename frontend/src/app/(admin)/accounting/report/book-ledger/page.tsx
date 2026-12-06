@@ -53,7 +53,7 @@ export default function BookLedgerPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Book Ledger | Multibrand POS";
+    document.title = "Book Ledger | Next POS";
     loadCompanies();
     searchFromLink();
   }, []);

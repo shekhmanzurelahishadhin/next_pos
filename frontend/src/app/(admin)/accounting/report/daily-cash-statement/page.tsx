@@ -127,7 +127,7 @@ export default function DailyCashStatementPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Daily Cash/Bank Statement | Multibrand POS";
+    document.title = "Daily Cash/Bank Statement | Next POS";
     loadHeads();
     loadCompanies();
   }, []);

@@ -77,7 +77,7 @@ export default function AssembleReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Assemble / Disassemble Report | Multibrand POS";
+    document.title = "Assemble / Disassemble Report | Next POS";
     loadCompanies();
     loadOptions("/configure/stores").then(setStores).catch(() => {});
   }, []);

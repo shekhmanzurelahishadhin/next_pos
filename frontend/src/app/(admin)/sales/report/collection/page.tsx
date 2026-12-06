@@ -41,7 +41,7 @@ export default function CollectionReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Collection Report | Multibrand POS";
+    document.title = "Collection Report | Next POS";
     loadCompanies();
     loadBanks();
   }, []);

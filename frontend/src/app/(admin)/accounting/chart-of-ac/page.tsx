@@ -92,7 +92,7 @@ export default function ChartOfAcPage() {
   }, []);
 
   useEffect(() => {
-    document.title = "Chart Of Accounts | Multibrand POS";
+    document.title = "Chart Of Accounts | Next POS";
     load();
   }, [load]);
 

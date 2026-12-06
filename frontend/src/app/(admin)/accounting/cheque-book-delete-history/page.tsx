@@ -42,7 +42,7 @@ export default function ChequeBookDeleteHistoryPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Cheque Book Delete History | Multibrand POS";
+    document.title = "Cheque Book Delete History | Next POS";
     chequeBookService
       .banks()
       .then((list) => setBanks(list))

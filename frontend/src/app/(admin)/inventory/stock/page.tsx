@@ -43,7 +43,7 @@ export default function InventoryStockPage() {
   }, [confirm, reload]);
 
   useEffect(() => {
-    document.title = "Inventory Stock | Multibrand POS";
+    document.title = "Inventory Stock | Next POS";
   }, []);
 
   const columns = useMemo((): ColumnDef<StockRow>[] => [

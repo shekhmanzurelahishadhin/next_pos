@@ -57,7 +57,7 @@ export default function Stores() {
   });
 
   useEffect(() => {
-    document.title = "Store | Multibrand POS";
+    document.title = "Store | Next POS";
   }, []);
 
   return (

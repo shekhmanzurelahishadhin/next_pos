@@ -93,7 +93,7 @@ export default function ProductAssemblyManage({ type }: { type: number }) {
   }, [load]);
 
   useEffect(() => {
-    document.title = `${pageTitle} | Multibrand POS`;
+    document.title = `${pageTitle} | Next POS`;
   }, [pageTitle]);
 
   const handleFilterChange = useCallback((name: string, value: string | number) => {

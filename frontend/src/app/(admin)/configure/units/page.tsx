@@ -55,7 +55,7 @@ export default function Units() {
   });
 
   useEffect(() => {
-    document.title = "Unit | Multibrand POS";
+    document.title = "Unit | Next POS";
   }, []);
 
   return (

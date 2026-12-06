@@ -53,7 +53,7 @@ export default function CreateMoneyReceiptPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Create Money Receipt | Multibrand POS";
+    document.title = "Create Money Receipt | Next POS";
   }, []);
 
   const handleFilterChange = useCallback((name: string, value: string | number) => {

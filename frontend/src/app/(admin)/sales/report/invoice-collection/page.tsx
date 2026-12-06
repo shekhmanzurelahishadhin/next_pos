@@ -42,7 +42,7 @@ export default function InvoiceCollectionReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Invoice Wise Collection Report | Multibrand POS";
+    document.title = "Invoice Wise Collection Report | Next POS";
     loadCompanies();
     loadBanks();
   }, []);

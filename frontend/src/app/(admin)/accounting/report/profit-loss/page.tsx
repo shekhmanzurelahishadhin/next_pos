@@ -72,7 +72,7 @@ export default function ProfitLossReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Profit Loss Report | Multibrand POS";
+    document.title = "Profit Loss Report | Next POS";
     loadCompanies();
     loadOptions("/configure/categories").then(setCategories).catch(() => {});
     loadSubCategories();

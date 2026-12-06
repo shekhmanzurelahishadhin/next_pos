@@ -26,7 +26,7 @@ export default function BankChequeBookPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    document.title = "Bank Cheque Book Report | Multibrand POS";
+    document.title = "Bank Cheque Book Report | Next POS";
     loadBanks();
   }, []);
 

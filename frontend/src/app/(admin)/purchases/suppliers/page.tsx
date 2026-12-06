@@ -57,7 +57,7 @@ export default function Suppliers() {
   });
 
   useEffect(() => {
-    document.title = "Supplier | Multibrand POS";
+    document.title = "Supplier | Next POS";
   }, []);
 
   return (

@@ -60,7 +60,7 @@ export default function VoucherTypePage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Voucher Type | Multibrand POS";
+    document.title = "Voucher Type | Next POS";
   }, []);
 
   const handleFilterChange = useCallback((name: string, value: string | number) => {

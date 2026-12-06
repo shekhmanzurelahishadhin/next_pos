@@ -55,7 +55,7 @@ export default function Locations() {
   });
 
   useEffect(() => {
-    document.title = "Store Location | Multibrand POS";
+    document.title = "Store Location | Next POS";
   }, []);
 
   return (

@@ -52,7 +52,7 @@ export default function QuotationManage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Sales Quotation Manage | Multibrand POS";
+    document.title = "Sales Quotation Manage | Next POS";
     // the store list is only for the filter, the page still works without it
     loadOptions("/configure/stores")
       .then(setStores)

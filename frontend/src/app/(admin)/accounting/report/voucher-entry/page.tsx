@@ -65,7 +65,7 @@ export default function VoucherEntryReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Voucher Entry Report | Multibrand POS";
+    document.title = "Voucher Entry Report | Next POS";
     loadLists();
   }, []);
 

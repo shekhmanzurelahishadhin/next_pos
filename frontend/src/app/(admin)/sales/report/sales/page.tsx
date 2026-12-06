@@ -53,7 +53,7 @@ export default function SalesReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Sales Report | Multibrand POS";
+    document.title = "Sales Report | Next POS";
     loadOptions("/configure/categories").then(setCategories).catch(() => {});
     loadSubCategories();
   }, []);

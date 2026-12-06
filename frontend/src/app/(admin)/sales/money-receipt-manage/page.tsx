@@ -50,7 +50,7 @@ export default function ManageMoneyReceiptPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Manage Money Receipt | Multibrand POS";
+    document.title = "Manage Money Receipt | Next POS";
   }, []);
 
   const handleFilterChange = useCallback((name: string, value: string | number) => {

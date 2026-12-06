@@ -14,10 +14,10 @@ const outfit = Outfit({
 
 export const metadata: Metadata = {
   title: {
-    default: "Multibrand POS",
-    template: "%s | Multibrand POS",
+    default: "Next POS",
+    template: "%s | Next POS",
   },
-  description: "Multibrand POS – point of sale, inventory, purchase and sales management",
+  description: "Next POS – point of sale, inventory, purchase and sales management",
   // Served from /public: an app/icon.svg would clash with the @svgr/webpack rule for .svg imports
   icons: { icon: "/images/logo/logo-icon.svg" },
 };

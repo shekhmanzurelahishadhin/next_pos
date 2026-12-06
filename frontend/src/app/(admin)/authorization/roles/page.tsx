@@ -45,7 +45,7 @@ export default function Roles() {
   });
 
   useEffect(() => {
-    document.title = "Roles Management | Multibrand POS";
+    document.title = "Roles Management | Next POS";
   }, []);
 
   return (

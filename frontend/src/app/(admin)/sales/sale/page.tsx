@@ -55,7 +55,7 @@ function SaleForm() {
   const item = entry.item;
 
   useEffect(() => {
-    document.title = `${editId ? "Edit Sale" : "Sales Form"} | Multibrand POS`;
+    document.title = `${editId ? "Edit Sale" : "Sales Form"} | Next POS`;
   }, [editId]);
 
   // Enter in a number box of the "Add" row works like the Add button

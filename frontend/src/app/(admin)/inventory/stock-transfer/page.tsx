@@ -74,7 +74,7 @@ function StockTransferForm() {
   const changeDate = useCallback((_dates: Date[], dateStr: string) => setTransferDate(dateStr), []);
 
   useEffect(() => {
-    document.title = `${editId ? "Edit Stock Transfer" : "Stock Transfer Entry"} | Multibrand POS`;
+    document.title = `${editId ? "Edit Stock Transfer" : "Stock Transfer Entry"} | Next POS`;
 
     loadOptions("/configure/companies")
       .then((list) => {

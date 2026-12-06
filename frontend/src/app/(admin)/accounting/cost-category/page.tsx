@@ -54,7 +54,7 @@ export default function CostCategoryPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Cost Category | Multibrand POS";
+    document.title = "Cost Category | Next POS";
   }, []);
 
   const handleFilterChange = useCallback((name: string, value: string | number) => {

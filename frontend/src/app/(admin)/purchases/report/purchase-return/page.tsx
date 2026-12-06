@@ -56,7 +56,7 @@ export default function PurchaseReturnReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Purchase Return Report | Multibrand POS";
+    document.title = "Purchase Return Report | Next POS";
     loadCompanies();
     loadOptions("/configure/categories").then(setCategories).catch(() => {});
     loadSubCategories();

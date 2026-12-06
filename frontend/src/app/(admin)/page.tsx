@@ -10,7 +10,7 @@ import DemographicCard from "@/components/ecommerce/DemographicCard";
 export const metadata: Metadata = {
   title:
     "Dashboard",
-  description: "Multibrand POS",
+  description: "Next POS",
 };
 
 export default function Ecommerce() {

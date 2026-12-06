@@ -26,7 +26,7 @@ export default function SupplierInfoReportPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    document.title = "Supplier Info Report | Multibrand POS";
+    document.title = "Supplier Info Report | Next POS";
     loadCompanies();
   }, []);
 

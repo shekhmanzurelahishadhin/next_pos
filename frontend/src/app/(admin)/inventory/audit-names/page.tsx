@@ -68,7 +68,7 @@ export default function AuditNameSetup() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Audit Name Setup | Multibrand POS";
+    document.title = "Audit Name Setup | Next POS";
   }, []);
 
   const handleFilterChange = useCallback((name: string, value: string | number) => {

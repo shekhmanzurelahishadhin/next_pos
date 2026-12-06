@@ -60,7 +60,7 @@ export default function CostCenterPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Cost Center | Multibrand POS";
+    document.title = "Cost Center | Next POS";
   }, []);
 
   const handleFilterChange = useCallback((name: string, value: string | number) => {

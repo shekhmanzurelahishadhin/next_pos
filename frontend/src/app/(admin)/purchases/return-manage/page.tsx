@@ -50,7 +50,7 @@ export default function PurchaseReturnManage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Purchase Return Manage | Multibrand POS";
+    document.title = "Purchase Return Manage | Next POS";
     loadOptions("/configure/stores")
       .then(setStores)
       .catch(() => {});

@@ -353,11 +353,11 @@ const AppSidebar: React.FC = () => {
         <Link href="/">
           {showText ? (
             <>
-              <Image className="dark:hidden" src="/images/logo/logo.svg" alt="Multibrand POS" width={160} height={32} />
-              <Image className="hidden dark:block" src="/images/logo/logo-dark.svg" alt="Multibrand POS" width={160} height={32} />
+              <Image className="dark:hidden" src="/images/logo/logo.svg" alt="Next POS" width={160} height={32} />
+              <Image className="hidden dark:block" src="/images/logo/logo-dark.svg" alt="Next POS" width={160} height={32} />
             </>
           ) : (
-            <Image src="/images/logo/logo-icon.svg" alt="Multibrand POS" width={28} height={28} />
+            <Image src="/images/logo/logo-icon.svg" alt="Next POS" width={28} height={28} />
           )}
         </Link>
       </div>

@@ -125,7 +125,7 @@ export default function ProductAssemblyForm({ type }: { type: number }) {
   const changeDate = useCallback((_dates: Date[], dateStr: string) => setEntryDate(dateStr), []);
 
   useEffect(() => {
-    document.title = `${editId ? "Edit " + pageTitle : pageTitle} | Multibrand POS`;
+    document.title = `${editId ? "Edit " + pageTitle : pageTitle} | Next POS`;
 
     loadOptions("/configure/companies")
       .then((list) => {

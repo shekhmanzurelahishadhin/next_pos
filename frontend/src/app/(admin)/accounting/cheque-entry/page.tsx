@@ -83,7 +83,7 @@ export default function ChequeEntryPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Cheque Entry | Multibrand POS";
+    document.title = "Cheque Entry | Next POS";
     chequeBookService
       .banks()
       .then((list) => setBanks(list))

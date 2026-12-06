@@ -53,7 +53,7 @@ export default function Permissions() {
   });
 
   useEffect(() => {
-    document.title = "Permission Management | Multibrand POS";
+    document.title = "Permission Management | Next POS";
   }, []);
 
   return (

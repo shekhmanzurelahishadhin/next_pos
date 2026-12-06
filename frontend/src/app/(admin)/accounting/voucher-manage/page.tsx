@@ -80,7 +80,7 @@ export default function VoucherManagePage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Voucher Manage | Multibrand POS";
+    document.title = "Voucher Manage | Next POS";
   }, []);
 
   const handleFilterChange = useCallback((name: string, value: string | number) => {

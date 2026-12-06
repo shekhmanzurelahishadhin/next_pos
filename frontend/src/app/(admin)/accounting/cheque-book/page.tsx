@@ -118,7 +118,7 @@ export default function ChequeBookPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Cheque Book | Multibrand POS";
+    document.title = "Cheque Book | Next POS";
     chequeBookService
       .banks()
       .then((list) => setBanks(list))

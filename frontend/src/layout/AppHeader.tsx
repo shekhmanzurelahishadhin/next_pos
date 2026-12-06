@@ -71,14 +71,14 @@ const AppHeader: React.FC = () => {
               height={32}
               className="dark:hidden"
               src="/images/logo/logo.svg"
-              alt="Multibrand POS"
+              alt="Next POS"
             />
             <Image
               width={160}
               height={32}
               className="hidden dark:block"
               src="/images/logo/logo-dark.svg"
-              alt="Multibrand POS"
+              alt="Next POS"
             />
           </Link>
 

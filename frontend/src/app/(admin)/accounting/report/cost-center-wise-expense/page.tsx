@@ -44,7 +44,7 @@ export default function CostCenterWiseExpensePage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Cost Center Wise Expense Report | Multibrand POS";
+    document.title = "Cost Center Wise Expense Report | Next POS";
     loadCompanies();
   }, []);
 

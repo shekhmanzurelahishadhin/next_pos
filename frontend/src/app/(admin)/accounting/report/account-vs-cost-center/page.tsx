@@ -52,7 +52,7 @@ export default function AccountVsCostCenterPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Account VS Cost Center Transactions | Multibrand POS";
+    document.title = "Account VS Cost Center Transactions | Next POS";
     loadLists();
   }, []);
 

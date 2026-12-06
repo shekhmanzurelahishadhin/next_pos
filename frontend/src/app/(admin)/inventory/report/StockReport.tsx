@@ -98,7 +98,7 @@ export default function StockReport({ kind }: { kind: "qty" | "amount" }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = `${config.title} | Multibrand POS`;
+    document.title = `${config.title} | Next POS`;
     loadCompanies();
     loadStores();
     loadOptions("/configure/categories").then(setCategories).catch(() => {});

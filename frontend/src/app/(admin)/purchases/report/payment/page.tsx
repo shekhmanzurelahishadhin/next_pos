@@ -50,7 +50,7 @@ export default function PaymentReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Payment Report | Multibrand POS";
+    document.title = "Payment Report | Next POS";
     loadCompanies();
     loadBanks();
   }, []);

@@ -51,7 +51,7 @@ export default function Users() {
   });
 
   useEffect(() => {
-    document.title = "User Management | Multibrand POS";
+    document.title = "User Management | Next POS";
   }, []);
 
   return (

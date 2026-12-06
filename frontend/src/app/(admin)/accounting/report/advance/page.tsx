@@ -45,7 +45,7 @@ export default function AdvanceReportPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Advance Report | Multibrand POS";
+    document.title = "Advance Report | Next POS";
     loadCompanies();
   }, []);
 

@@ -63,7 +63,7 @@ export default function PurchaseManage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = "Purchase Manage | Multibrand POS";
+    document.title = "Purchase Manage | Next POS";
     // the lists are only for the filters, the page still works without them
     purchaseService.getFormOptions().then(setOptions).catch(() => {});
     loadOptions("/configure/stores").then(setStores).catch(() => {});

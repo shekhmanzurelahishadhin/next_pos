@@ -42,7 +42,7 @@ export default function FixedAssetSchedulePage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Fixed Asset Schedule | Multibrand POS";
+    document.title = "Fixed Asset Schedule | Next POS";
     loadCompanies();
     searchFromLink();
   }, []);

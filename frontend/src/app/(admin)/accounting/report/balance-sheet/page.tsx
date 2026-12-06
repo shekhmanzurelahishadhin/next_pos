@@ -119,7 +119,7 @@ export default function BalanceSheetPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Balance Sheet | Multibrand POS";
+    document.title = "Balance Sheet | Next POS";
     loadCompanies();
   }, []);
 

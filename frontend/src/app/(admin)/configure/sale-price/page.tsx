@@ -37,7 +37,7 @@ export default function SalePricePage() {
   const [history, setHistory] = useState<ProductPriceRow | null>(null);
 
   useEffect(() => {
-    document.title = "Sale Price | Multibrand POS";
+    document.title = "Sale Price | Next POS";
   }, []);
 
   const columns = useMemo((): ColumnDef<ProductPriceRow>[] => [

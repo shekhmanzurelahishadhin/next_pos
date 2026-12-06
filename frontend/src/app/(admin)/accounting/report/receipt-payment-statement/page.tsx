@@ -78,7 +78,7 @@ export default function ReceiptPaymentStatementPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Receipt And Payment Statement | Multibrand POS";
+    document.title = "Receipt And Payment Statement | Next POS";
     loadCompanies();
   }, []);
 
