@@ -256,6 +256,22 @@ export interface CostCenterWiseExpense {
   labels: Record<string, string> | [];
 }
 
+export interface TrialBalanceTwoRow {
+  id: number;
+  code: string;
+  title: string;
+  opening: number;
+  debit: number;
+  credit: number;
+  balance: number;
+}
+
+export interface TrialBalanceTwo {
+  rows: TrialBalanceTwoRow[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 export interface AccountVsCostCenterRow {
   id: number;
   code: string;
@@ -362,6 +378,11 @@ class AccountingReportService {
 
   async accountVsCostCenter(filters: Record<string, string | string[]>): Promise<AccountVsCostCenter> {
     const res = await api.get(`${URL}/account-vs-cost-center`, { params: filters });
+    return res.data.data;
+  }
+
+  async trialBalanceTwo(filters: Record<string, string>): Promise<TrialBalanceTwo> {
+    const res = await api.get(`${URL}/trial-balance-two`, { params: filters });
     return res.data.data;
   }
 

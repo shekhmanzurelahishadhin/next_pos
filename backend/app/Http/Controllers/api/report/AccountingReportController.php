@@ -30,6 +30,7 @@ class AccountingReportController extends Controller
         $this->middleware('permission:cheque-book-wise-payment-report.view')->only('chequeBookWisePayment');
         $this->middleware('permission:cost-center-wise-expense-report.view')->only('costCenterWiseExpense');
         $this->middleware('permission:account-vs-cost-center-report.view')->only('accountVsCostCenter');
+        $this->middleware('permission:trial-balance-two-report.view')->only('trialBalanceTwo');
         $this->middleware('permission:bank-cheque-book-report.view|cheque-book-wise-payment-report.view')->only('chequeBanks');
     }
 
@@ -264,6 +265,23 @@ class AccountingReportController extends Controller
         ]);
 
         return ApiResponse::success($this->service->costCenterWiseExpense($filters), 'Cost center wise expense report retrieve successfully');
+    }
+
+    public function trialBalanceTwo(Request $request)
+    {
+        // parts_bazar: "Warning! Please select date range!"
+        $message = 'Please select date range!';
+        $filters = $request->validate([
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'company_id' => 'nullable|integer|exists:companies,id',
+        ], [
+            'start_date.required' => $message,
+            'end_date.required' => $message,
+            'company_id.exists' => 'Company is invalid.',
+        ]);
+
+        return ApiResponse::success($this->service->trialBalanceTwo($filters), 'Trial balance two retrieve successfully');
     }
 
     public function accountVsCostCenter(Request $request)

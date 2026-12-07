@@ -1109,6 +1109,7 @@ class ModuleMenuPermissionSeeder extends Seeder
             'Cheque Book Wise Payment Statement' => 'cheque-book-wise-payment-report',
             'Cost Center Wise Expense Report' => 'cost-center-wise-expense-report',
             'Account VS Cost Center Transactions' => 'account-vs-cost-center-report',
+            'Trial Balance Two' => 'trial-balance-two-report',
         ];
         foreach ($accountingReports as $menuName => $slug) {
             $reportMenu = Menu::updateOrCreate(

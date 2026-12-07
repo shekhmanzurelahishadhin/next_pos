@@ -1256,6 +1256,123 @@ class AccountingReportService
         ];
     }
 
+    // Trial Balance Two (parts_bazar journalEntry/trialBalanceTwo): every head with no child,
+    // its opening before the start date, its Dr and Cr in the dates and the balance (Dr - Cr)
+    public function trialBalanceTwo(array $filters): array
+    {
+        $startDate = $filters['start_date'];
+        $endDate = $filters['end_date'];
+
+        // opening: openings and journal lines before the start date (parts_bazar getOpeningAmount)
+        $openingDr = [];
+        $openingCr = [];
+        $openingRows = DB::table('chart_of_ac_openings')
+            ->where('opening_amount_date', '<', $startDate)
+            ->selectRaw('ca_id, SUM(CASE WHEN transaction_type = ? THEN opening_amount ELSE 0 END) AS total_dr', [JournalEntry::DEBIT])
+            ->selectRaw('SUM(CASE WHEN transaction_type = ? THEN opening_amount ELSE 0 END) AS total_cr', [JournalEntry::CREDIT])
+            ->groupBy('ca_id')
+            ->get();
+        foreach ($openingRows as $row) {
+            $this->addAmount($openingDr, $row->ca_id, $row->total_dr);
+            $this->addAmount($openingCr, $row->ca_id, $row->total_cr);
+        }
+        $beforeQuery = DB::table('journal_entries')
+            ->where('is_canceled', 0)
+            ->where('entry_date', '<', $startDate)
+            ->selectRaw('ca_id, SUM(CASE WHEN transaction_type = ? THEN amount ELSE 0 END) AS total_dr', [JournalEntry::DEBIT])
+            ->selectRaw('SUM(CASE WHEN transaction_type = ? THEN amount ELSE 0 END) AS total_cr', [JournalEntry::CREDIT])
+            ->groupBy('ca_id');
+        $this->companyFilter($beforeQuery, $filters);
+        foreach ($beforeQuery->get() as $row) {
+            $this->addAmount($openingDr, $row->ca_id, $row->total_dr);
+            $this->addAmount($openingCr, $row->ca_id, $row->total_cr);
+        }
+
+        // Dr and Cr in the dates: journal lines, and openings dated in the dates
+        // (parts_bazar left those openings out of every column)
+        $periodDr = [];
+        $periodCr = [];
+        $periodQuery = DB::table('journal_entries')
+            ->where('is_canceled', 0)
+            ->whereBetween('entry_date', [$startDate, $endDate])
+            ->selectRaw('ca_id, SUM(CASE WHEN transaction_type = ? THEN amount ELSE 0 END) AS total_dr', [JournalEntry::DEBIT])
+            ->selectRaw('SUM(CASE WHEN transaction_type = ? THEN amount ELSE 0 END) AS total_cr', [JournalEntry::CREDIT])
+            ->groupBy('ca_id');
+        $this->companyFilter($periodQuery, $filters);
+        foreach ($periodQuery->get() as $row) {
+            $this->addAmount($periodDr, $row->ca_id, $row->total_dr);
+            $this->addAmount($periodCr, $row->ca_id, $row->total_cr);
+        }
+        $periodOpenings = DB::table('chart_of_ac_openings')
+            ->whereBetween('opening_amount_date', [$startDate, $endDate])
+            ->selectRaw('ca_id, SUM(CASE WHEN transaction_type = ? THEN opening_amount ELSE 0 END) AS total_dr', [JournalEntry::DEBIT])
+            ->selectRaw('SUM(CASE WHEN transaction_type = ? THEN opening_amount ELSE 0 END) AS total_cr', [JournalEntry::CREDIT])
+            ->groupBy('ca_id')
+            ->get();
+        foreach ($periodOpenings as $row) {
+            $this->addAmount($periodDr, $row->ca_id, $row->total_dr);
+            $this->addAmount($periodCr, $row->ca_id, $row->total_cr);
+        }
+
+        // heads in id order (parts_bazar caWithNoChild); a group head is shown too when lines were
+        // posted to it straight, otherwise those lines are lost and the report does not balance.
+        // Only its own lines are counted, so nothing is counted twice.
+        $heads = DB::table('chart_of_acs')->orderBy('id')->get(['id', 'code', 'title']);
+
+        $rows = [];
+        foreach ($heads as $head) {
+            $opening = $this->amountOf($openingDr, $head->id) - $this->amountOf($openingCr, $head->id);
+            $debit = $this->amountOf($periodDr, $head->id);
+            $credit = $this->amountOf($periodCr, $head->id);
+            $balance = $opening + $debit - $credit;
+
+            $opening = round($opening, 2);
+            $debit = round($debit, 2);
+            $credit = round($credit, 2);
+            $balance = round($balance, 2);
+            if ($opening == 0 && $debit == 0 && $credit == 0 && $balance == 0) {
+                continue;
+            }
+
+            $rows[] = [
+                'id' => $head->id,
+                'code' => $head->code,
+                'title' => $head->title,
+                'opening' => $opening,
+                'debit' => $debit,
+                'credit' => $credit,
+                'balance' => $balance,
+            ];
+        }
+
+        $labels = [];
+        if (!empty($filters['company_id'])) {
+            $labels['Company'] = DB::table('companies')->where('id', $filters['company_id'])->value('name');
+        }
+
+        return [
+            'rows' => $rows,
+            'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+            'labels' => $labels,
+        ];
+    }
+
+    private function addAmount(array &$list, $caId, $amount): void
+    {
+        if (!isset($list[$caId])) {
+            $list[$caId] = 0;
+        }
+        $list[$caId] += (float) $amount;
+    }
+
+    private function amountOf(array $list, $caId): float
+    {
+        if (isset($list[$caId])) {
+            return $list[$caId];
+        }
+        return 0;
+    }
+
     // Account VS Cost Center Transactions (parts_bazar journalEntry/accountVsCostCenterTransactionsReport):
     // one line per account head used with the cost centers, one column per cost center
     public function accountVsCostCenter(array $filters): array
