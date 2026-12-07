@@ -235,6 +235,27 @@ export interface ChequeBookWisePayment {
   labels: Record<string, string> | [];
 }
 
+export interface CostCenterExpenseHead {
+  id: number;
+  title: string;
+  code: string;
+}
+
+export interface CostCenterExpenseRow {
+  key: string;
+  entry_date: string;
+  narration: string | null;
+  voucher_no: string;
+  amounts: Record<string, number>;
+}
+
+export interface CostCenterWiseExpense {
+  heads: CostCenterExpenseHead[];
+  rows: CostCenterExpenseRow[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 export interface BankChequeBookReport {
   rows: BankChequeBookRow[];
   company: ReportCompany | null;
@@ -316,6 +337,11 @@ class AccountingReportService {
 
   async chequeBookWisePayment(filters: Record<string, string | string[]>): Promise<ChequeBookWisePayment> {
     const res = await api.get(`${URL}/cheque-book-wise-payment`, { params: filters });
+    return res.data.data;
+  }
+
+  async costCenterWiseExpense(filters: Record<string, string>): Promise<CostCenterWiseExpense> {
+    const res = await api.get(`${URL}/cost-center-wise-expense`, { params: filters });
     return res.data.data;
   }
 

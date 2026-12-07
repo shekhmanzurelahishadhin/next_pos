@@ -1186,6 +1186,76 @@ class AccountingReportService
         ];
     }
 
+    // Cost Center Wise Expense Report (parts_bazar journalEntry/costCenterWiseExpenseReport, "Project Cost Ledger"):
+    // the expense of one company in the dates, one line per voucher and one column per expense head used
+    public function costCenterWiseExpense(array $filters): array
+    {
+        $expenseHeads = $this->subtree(ChartOfAc::EXPENSE);
+
+        $query = DB::table('journal_entries')
+            ->where('is_canceled', 0)
+            ->whereIn('ca_id', $expenseHeads)
+            ->whereBetween('entry_date', [$filters['start_date'], $filters['end_date']])
+            ->where('journal_entries.company_id', $filters['company_id'])
+            ->orderBy('id');
+        $this->companyFilter($query, $filters);
+        $lines = $query->get(['id', 'voucher_type', 'entry_no', 'entry_date', 'narration', 'ca_id', 'transaction_type', 'amount']);
+
+        // one line per voucher, in the order the vouchers were made; Dr adds and Cr takes away
+        $vouchers = [];
+        $usedHeads = [];
+        foreach ($lines as $line) {
+            $key = $line->voucher_type . '-' . $line->entry_no;
+            if (!isset($vouchers[$key])) {
+                $vouchers[$key] = [
+                    'key' => $key,
+                    'entry_date' => $line->entry_date,
+                    'narration' => $line->narration,
+                    'voucher_no' => VoucherType::voucherNo($line->voucher_type, $line->entry_no),
+                    'amounts' => [],
+                ];
+            }
+            $amount = (float) $line->amount;
+            if ($line->transaction_type == JournalEntry::CREDIT) {
+                $amount = -$amount;
+            }
+            if (!isset($vouchers[$key]['amounts'][$line->ca_id])) {
+                $vouchers[$key]['amounts'][$line->ca_id] = 0;
+            }
+            $vouchers[$key]['amounts'][$line->ca_id] += $amount;
+            $usedHeads[$line->ca_id] = true;
+        }
+
+        $rows = [];
+        foreach ($vouchers as $voucher) {
+            $amounts = [];
+            foreach ($voucher['amounts'] as $caId => $amount) {
+                $amounts[(string) $caId] = round($amount, 2);
+            }
+            $voucher['amounts'] = $amounts;
+            $rows[] = $voucher;
+        }
+
+        // the expense heads used, one column each (parts_bazar group by ca_id)
+        $heads = [];
+        if (count($usedHeads) > 0) {
+            $headRows = DB::table('chart_of_acs')->whereIn('id', array_keys($usedHeads))->orderBy('id')->get(['id', 'title', 'code']);
+            foreach ($headRows as $head) {
+                $heads[] = ['id' => $head->id, 'title' => $head->title, 'code' => $head->code];
+            }
+        }
+
+        $labels = [];
+        $labels['Company'] = DB::table('companies')->where('id', $filters['company_id'])->value('name');
+
+        return [
+            'heads' => $heads,
+            'rows' => $rows,
+            'company' => $this->inventoryReports->company($filters['company_id']),
+            'labels' => $labels,
+        ];
+    }
+
     // the child heads of a group, or the group itself when it has no child
     private function groupOrSelf($rootId)
     {
