@@ -284,6 +284,30 @@ export interface VoucherEntryReport {
   labels: Record<string, string> | [];
 }
 
+export interface ProfitLossRow {
+  id: number;
+  sale_id: number;
+  so_no: string;
+  order_date: string;
+  customer_name: string | null;
+  product_name: string;
+  part_number: string | null;
+  barcode: string | null;
+  qty: number;
+  sell_price: number;
+  total_sell: number;
+  purchase_price: number;
+  total_purchase: number;
+  profit: number;
+  percent: number;
+}
+
+export interface ProfitLossReport {
+  rows: ProfitLossRow[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 export interface AdvanceRow {
   party_id: number;
   party_name: string;
@@ -430,6 +454,11 @@ class AccountingReportService {
 
   async voucherEntryReport(filters: Record<string, string>): Promise<VoucherEntryReport> {
     const res = await api.get(`${URL}/voucher-entry`, { params: filters });
+    return res.data.data;
+  }
+
+  async profitLossReport(filters: Record<string, string>): Promise<ProfitLossReport> {
+    const res = await api.get(`${URL}/profit-loss`, { params: filters });
     return res.data.data;
   }
 

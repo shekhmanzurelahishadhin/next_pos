@@ -416,6 +416,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('trial-balance-two', [AccountingReportController::class, 'trialBalanceTwo']);
                 Route::get('voucher-entry', [AccountingReportController::class, 'voucherEntryReport']);
                 Route::get('advance', [AccountingReportController::class, 'advanceReport']);
+                Route::get('profit-loss', [AccountingReportController::class, 'profitLossReport']);
             });
             Route::prefix('sales')->group(function () {
                 Route::get('sales', [SalesReportController::class, 'sales']);

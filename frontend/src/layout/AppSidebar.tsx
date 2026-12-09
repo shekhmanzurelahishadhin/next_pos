@@ -157,6 +157,7 @@ const navItems: NavItem[] = [
       { group: "Voucher", name: "Voucher Entry", path: "/accounting/voucher-entry", requiredPermissions: ["voucher-entry.create"] },
       { group: "Voucher", name: "Voucher Manage", path: "/accounting/voucher-manage", requiredPermissions: ["voucher-entry.view", "voucher-entry.delete"] },
       { group: "Voucher", name: "Cheque Entry", path: "/accounting/cheque-entry", requiredPermissions: ["cheque-entry.view", "cheque-entry.edit"] },
+      { group: "Report", name: "Profit Loss Report", path: "/accounting/report/profit-loss", requiredPermissions: ["profit-loss-report.view"] },
       { group: "Report", name: "Day Book Report", path: "/accounting/report/day-book", requiredPermissions: ["day-book-report.view"] },
       { group: "Report", name: "Book Ledger", path: "/accounting/report/book-ledger", requiredPermissions: ["book-ledger-report.view"] },
       { group: "Report", name: "Daily Cash/Bank Statement (Summary)", path: "/accounting/report/daily-cash-statement", requiredPermissions: ["daily-cash-statement-report.view"] },

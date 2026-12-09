@@ -34,6 +34,7 @@ class AccountingReportController extends Controller
         $this->middleware('permission:trial-balance-two-report.view')->only('trialBalanceTwo');
         $this->middleware('permission:voucher-entry-report.view')->only('voucherEntryReport');
         $this->middleware('permission:advance-report.view')->only('advanceReport');
+        $this->middleware('permission:profit-loss-report.view')->only('profitLossReport');
         $this->middleware('permission:bank-cheque-book-report.view|cheque-book-wise-payment-report.view')->only('chequeBanks');
     }
 
@@ -298,6 +299,33 @@ class AccountingReportController extends Controller
         ]);
 
         return ApiResponse::success($this->service->voucherEntryReport($filters), 'Voucher entry report retrieve successfully');
+    }
+
+    public function profitLossReport(Request $request)
+    {
+        // parts_bazar: "Warning! Please select date range!"; every other field is a filter
+        $message = 'Please select date range!';
+        $filters = $request->validate([
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'company_id' => 'nullable|integer|exists:companies,id',
+            'customer_id' => 'nullable|integer|exists:customers,id',
+            'category_id' => 'nullable|integer|exists:categories,id',
+            'sub_category_id' => 'nullable|integer|exists:sub_categories,id',
+            'product_id' => 'nullable|integer|exists:products,id',
+            'barcode' => 'nullable|string|max:100',
+        ], [
+            'start_date.required' => $message,
+            'end_date.required' => $message,
+            'end_date.after_or_equal' => 'Date To can not be before Date From.',
+            'company_id.exists' => 'Company is invalid.',
+            'customer_id.exists' => 'Customer is invalid.',
+            'category_id.exists' => 'Category is invalid.',
+            'sub_category_id.exists' => 'Sub-Category is invalid.',
+            'product_id.exists' => 'Product is invalid.',
+        ]);
+
+        return ApiResponse::success($this->service->profitLossReport($filters), 'Profit loss report retrieve successfully');
     }
 
     public function advanceReport(Request $request)

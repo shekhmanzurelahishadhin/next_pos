@@ -8,6 +8,7 @@ use App\Models\accounting\JournalEntry;
 use App\Models\accounting\VoucherType;
 use App\Models\purchase\SupplierPayment;
 use App\Models\sales\MoneyReceipt;
+use App\Models\sales\Sale;
 use Illuminate\Support\Facades\DB;
 
 // Accounting reports, like parts_bazar accounting/journalEntry reports
@@ -1899,6 +1900,133 @@ class AccountingReportService
             $labels['Supplier'] = DB::table('suppliers')->where('id', $filters['supplier_id'])->value('name');
         }
         if ($type !== '1' && !empty($filters['customer_id'])) {
+            $labels['Customer'] = DB::table('customers')->where('id', $filters['customer_id'])->value('name');
+        }
+
+        return [
+            'rows' => $rows,
+            'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+            'labels' => $labels,
+        ];
+    }
+
+    // Profit Loss Report (parts_bazar sellItems/profitLossReportView)
+    // Every line of the approved sales in the dates, newest order first:
+    // qty = sold qty - returned qty (a line with nothing left is skipped),
+    // total sales = sale unit price x qty, total purchase = purchase unit price of the barcode x qty,
+    // profit = total sales - total purchase and profit % = profit / total sales x 100.
+    public function profitLossReport(array $filters): array
+    {
+        // returned qty of every sale line
+        $returns = DB::table('sale_return_details')
+            ->join('sale_returns', 'sale_returns.id', '=', 'sale_return_details.sale_return_id')
+            ->whereNull('sale_return_details.deleted_at')
+            ->whereNull('sale_returns.deleted_at')
+            ->groupBy('sale_return_details.sale_detail_id')
+            ->selectRaw('sale_return_details.sale_detail_id, SUM(sale_return_details.return_qty) AS return_qty');
+
+        $query = DB::table('sale_details')
+            ->join('sales', 'sales.id', '=', 'sale_details.sale_id')
+            ->join('products', 'products.id', '=', 'sale_details.product_id')
+            ->leftJoin('customers', 'customers.id', '=', 'sales.customer_id')
+            ->leftJoinSub($returns, 'returned', 'returned.sale_detail_id', '=', 'sale_details.id')
+            ->whereNull('sale_details.deleted_at')
+            ->whereNull('sales.deleted_at')
+            ->where('sales.status', Sale::APPROVED)
+            ->whereBetween('sales.order_date', [$filters['start_date'], $filters['end_date']])
+            ->select(
+                'sale_details.id',
+                'sales.id as sale_id',
+                'sales.so_no',
+                'sales.order_date',
+                'customers.name as customer_name',
+                'products.name as product_name',
+                'products.part_number',
+                'sale_details.barcode',
+                'sale_details.qty',
+                'sale_details.sell_price',
+                'sale_details.purchase_price'
+            )
+            ->selectRaw('COALESCE(returned.return_qty, 0) AS return_qty')
+            ->orderByDesc('sales.id')
+            ->orderByDesc('sale_details.id');
+
+        $ownCompanyId = $this->inventoryReports->ownCompanyId();
+        if ($ownCompanyId) {
+            $query->where('sales.company_id', $ownCompanyId);
+        }
+        if (!empty($filters['company_id'])) {
+            $query->where('sales.company_id', $filters['company_id']);
+        }
+        if (!empty($filters['customer_id'])) {
+            $query->where('sales.customer_id', $filters['customer_id']);
+        }
+        if (!empty($filters['category_id'])) {
+            $query->where('products.product_category_id', $filters['category_id']);
+        }
+        if (!empty($filters['sub_category_id'])) {
+            $query->where('products.sub_category_id', $filters['sub_category_id']);
+        }
+        if (!empty($filters['product_id'])) {
+            $query->where('sale_details.product_id', $filters['product_id']);
+        }
+        if (!empty($filters['barcode'])) {
+            $query->where('sale_details.barcode', $filters['barcode']);
+        }
+
+        $rows = [];
+        foreach ($query->get() as $line) {
+            $qty = (float) $line->qty - (float) $line->return_qty;
+            if ($qty == 0) {
+                continue;
+            }
+
+            $sellPrice = (float) $line->sell_price;
+            $purchasePrice = (float) $line->purchase_price;
+            $totalSell = round($sellPrice * $qty, 2);
+            $totalPurchase = round($purchasePrice * $qty, 2);
+            $profit = round($totalSell - $totalPurchase, 2);
+            $percent = 0;
+            if ($totalSell > 0) {
+                $percent = round($profit / $totalSell * 100, 2);
+            }
+
+            $rows[] = [
+                'id' => $line->id,
+                'sale_id' => $line->sale_id,
+                'so_no' => $line->so_no,
+                'order_date' => $line->order_date,
+                'customer_name' => $line->customer_name,
+                'product_name' => $line->product_name,
+                'part_number' => $line->part_number,
+                'barcode' => $line->barcode,
+                'qty' => $qty,
+                'sell_price' => $sellPrice,
+                'total_sell' => $totalSell,
+                'purchase_price' => $purchasePrice,
+                'total_purchase' => $totalPurchase,
+                'profit' => $profit,
+                'percent' => $percent,
+            ];
+        }
+
+        $labels = [];
+        if (!empty($filters['category_id'])) {
+            $labels['Category'] = DB::table('categories')->where('id', $filters['category_id'])->value('name');
+        }
+        if (!empty($filters['sub_category_id'])) {
+            $labels['Sub-Category'] = DB::table('sub_categories')->where('id', $filters['sub_category_id'])->value('name');
+        }
+        if (!empty($filters['company_id'])) {
+            $labels['Company'] = DB::table('companies')->where('id', $filters['company_id'])->value('name');
+        }
+        if (!empty($filters['product_id'])) {
+            $labels['Item'] = DB::table('products')->where('id', $filters['product_id'])->value('name');
+        }
+        if (!empty($filters['barcode'])) {
+            $labels['Barcode'] = $filters['barcode'];
+        }
+        if (!empty($filters['customer_id'])) {
             $labels['Customer'] = DB::table('customers')->where('id', $filters['customer_id'])->value('name');
         }
 
