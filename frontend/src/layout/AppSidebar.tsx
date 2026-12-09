@@ -172,6 +172,7 @@ const navItems: NavItem[] = [
       { group: "Report", name: "Account VS Cost Center Transactions", path: "/accounting/report/account-vs-cost-center", requiredPermissions: ["account-vs-cost-center-report.view"] },
       { group: "Report", name: "Trial Balance Two", path: "/accounting/report/trial-balance-two", requiredPermissions: ["trial-balance-two-report.view"] },
       { group: "Report", name: "Voucher Entry Report", path: "/accounting/report/voucher-entry", requiredPermissions: ["voucher-entry-report.view"] },
+      { group: "Report", name: "Advance Report", path: "/accounting/report/advance", requiredPermissions: ["advance-report.view"] },
     ],
   },
 ];
@@ -370,7 +371,7 @@ const AppSidebar: React.FC = () => {
         </div>
       )}
 
-      <div className="custom-scrollbar flex flex-col overflow-y-auto pb-6">
+      <div className="no-scrollbar flex flex-col overflow-y-auto pb-6">
         {search.trim() ? (
           <ul className="mt-1 flex flex-col gap-0.5">
             {searchResults.length > 0 ? (

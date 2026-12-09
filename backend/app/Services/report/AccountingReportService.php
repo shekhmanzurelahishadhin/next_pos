@@ -6,6 +6,8 @@ use App\Models\accounting\ChartOfAc;
 use App\Models\accounting\ChequeBook;
 use App\Models\accounting\JournalEntry;
 use App\Models\accounting\VoucherType;
+use App\Models\purchase\SupplierPayment;
+use App\Models\sales\MoneyReceipt;
 use Illuminate\Support\Facades\DB;
 
 // Accounting reports, like parts_bazar accounting/journalEntry reports
@@ -1802,6 +1804,109 @@ class AccountingReportService
             }
         }
         return $leaves;
+    }
+
+    // Advance Report (parts_bazar common/advanceReportView)
+    // Per supplier (or customer): the "advance" lines (money given / taken before any bill),
+    // the Adjustment lines (old advance used to pay bills) and what is left (advance - adjustment).
+    // An empty start date means "up to the end date".
+    public function advanceReport(array $filters): array
+    {
+        $type = (string) $filters['type'];
+        $ownCompanyId = $this->inventoryReports->ownCompanyId();
+        $companyId = $ownCompanyId;
+        if (!empty($filters['company_id'])) {
+            $companyId = (int) $filters['company_id'];
+        }
+
+        if ($type === '1') {
+            // supplier payments: po_no 'advance' is the advance, payment_type 5 is the adjustment
+            $query = DB::table('supplier_payments')
+                ->join('suppliers', 'suppliers.id', '=', 'supplier_payments.supplier_id')
+                ->whereNull('supplier_payments.deleted_at')
+                ->where(function ($where) {
+                    $where->where('supplier_payments.po_no', SupplierPayment::ADVANCE)
+                        ->orWhere('supplier_payments.payment_type', SupplierPayment::ADJUSTMENT);
+                })
+                ->where('supplier_payments.payment_date', '<=', $filters['end_date'])
+                ->selectRaw('suppliers.id AS party_id, suppliers.name AS party_name')
+                ->selectRaw('SUM(CASE WHEN supplier_payments.po_no = ? THEN supplier_payments.amount ELSE 0 END) AS advance', [SupplierPayment::ADVANCE])
+                ->selectRaw('SUM(CASE WHEN supplier_payments.payment_type = ? THEN supplier_payments.amount ELSE 0 END) AS adjustment', [SupplierPayment::ADJUSTMENT])
+                ->groupBy('suppliers.id', 'suppliers.name')
+                ->orderBy('suppliers.name');
+            if (!empty($filters['start_date'])) {
+                $query->where('supplier_payments.payment_date', '>=', $filters['start_date']);
+            }
+            if (!empty($filters['supplier_id'])) {
+                $query->where('supplier_payments.supplier_id', $filters['supplier_id']);
+            }
+            if ($companyId) {
+                // the advance line of a PR made by a Super Admin has no company,
+                // so a line counts when it or another line of the same PR is of this company
+                $prsOfCompany = DB::table('supplier_payments')
+                    ->whereNull('deleted_at')
+                    ->where('company_id', $companyId)
+                    ->select('sl_no');
+                $query->where(function ($where) use ($companyId, $prsOfCompany) {
+                    $where->where('supplier_payments.company_id', $companyId)
+                        ->orWhereIn('supplier_payments.sl_no', $prsOfCompany);
+                });
+            }
+        } else {
+            // money receipts: order_no 'advance' is the advance, received_type 5 is the adjustment
+            $query = DB::table('money_receipts')
+                ->join('customers', 'customers.id', '=', 'money_receipts.customer_id')
+                ->whereNull('money_receipts.deleted_at')
+                ->where(function ($where) {
+                    $where->where('money_receipts.order_no', MoneyReceipt::ADVANCE)
+                        ->orWhere('money_receipts.received_type', MoneyReceipt::ADJUSTMENT);
+                })
+                ->where('money_receipts.receipt_date', '<=', $filters['end_date'])
+                ->selectRaw('customers.id AS party_id, customers.name AS party_name')
+                ->selectRaw('SUM(CASE WHEN money_receipts.order_no = ? THEN money_receipts.amount ELSE 0 END) AS advance', [MoneyReceipt::ADVANCE])
+                ->selectRaw('SUM(CASE WHEN money_receipts.received_type = ? THEN money_receipts.amount ELSE 0 END) AS adjustment', [MoneyReceipt::ADJUSTMENT])
+                ->groupBy('customers.id', 'customers.name')
+                ->orderBy('customers.name');
+            if (!empty($filters['start_date'])) {
+                $query->where('money_receipts.receipt_date', '>=', $filters['start_date']);
+            }
+            if (!empty($filters['customer_id'])) {
+                $query->where('money_receipts.customer_id', $filters['customer_id']);
+            }
+            if ($companyId) {
+                $query->where('money_receipts.company_id', $companyId);
+            }
+        }
+
+        $rows = [];
+        foreach ($query->get() as $line) {
+            $advance = round((float) $line->advance, 2);
+            $adjustment = round((float) $line->adjustment, 2);
+            $rows[] = [
+                'party_id' => (int) $line->party_id,
+                'party_name' => $line->party_name,
+                'advance' => $advance,
+                'adjustment' => $adjustment,
+                'closing' => round($advance - $adjustment, 2),
+            ];
+        }
+
+        $labels = [];
+        if (!empty($filters['company_id'])) {
+            $labels['Company'] = DB::table('companies')->where('id', $filters['company_id'])->value('name');
+        }
+        if ($type === '1' && !empty($filters['supplier_id'])) {
+            $labels['Supplier'] = DB::table('suppliers')->where('id', $filters['supplier_id'])->value('name');
+        }
+        if ($type !== '1' && !empty($filters['customer_id'])) {
+            $labels['Customer'] = DB::table('customers')->where('id', $filters['customer_id'])->value('name');
+        }
+
+        return [
+            'rows' => $rows,
+            'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+            'labels' => $labels,
+        ];
     }
 
     // a company user sees only own company, others can pick a company

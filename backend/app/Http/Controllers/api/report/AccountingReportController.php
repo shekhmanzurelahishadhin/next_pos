@@ -8,6 +8,7 @@ use App\Models\accounting\ChartOfAc;
 use App\Services\accounting\JournalEntryService;
 use App\Services\report\AccountingReportService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class AccountingReportController extends Controller
 {
@@ -32,6 +33,7 @@ class AccountingReportController extends Controller
         $this->middleware('permission:account-vs-cost-center-report.view')->only('accountVsCostCenter');
         $this->middleware('permission:trial-balance-two-report.view')->only('trialBalanceTwo');
         $this->middleware('permission:voucher-entry-report.view')->only('voucherEntryReport');
+        $this->middleware('permission:advance-report.view')->only('advanceReport');
         $this->middleware('permission:bank-cheque-book-report.view|cheque-book-wise-payment-report.view')->only('chequeBanks');
     }
 
@@ -296,6 +298,32 @@ class AccountingReportController extends Controller
         ]);
 
         return ApiResponse::success($this->service->voucherEntryReport($filters), 'Voucher entry report retrieve successfully');
+    }
+
+    public function advanceReport(Request $request)
+    {
+        // parts_bazar: Date To and Type are needed, an empty Date From means "up to Date To"
+        $filters = $request->validate([
+            'start_date' => 'nullable|date',
+            'end_date' => 'required|date',
+            'type' => 'required|in:1,2',
+            'supplier_id' => 'nullable|integer|exists:suppliers,id',
+            'customer_id' => 'nullable|integer|exists:customers,id',
+            'company_id' => 'nullable|integer|exists:companies,id',
+        ], [
+            'end_date.required' => 'Please select date range!',
+            'type.required' => 'Please select type!',
+            'type.in' => 'Type is invalid.',
+            'supplier_id.exists' => 'Supplier is invalid.',
+            'customer_id.exists' => 'Customer is invalid.',
+            'company_id.exists' => 'Company is invalid.',
+        ]);
+
+        if (!empty($filters['start_date']) && $filters['start_date'] > $filters['end_date']) {
+            throw ValidationException::withMessages(['end_date' => 'Date To can not be before Date From.']);
+        }
+
+        return ApiResponse::success($this->service->advanceReport($filters), 'Advance report retrieve successfully');
     }
 
     public function trialBalanceTwo(Request $request)

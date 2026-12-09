@@ -1111,6 +1111,7 @@ class ModuleMenuPermissionSeeder extends Seeder
             'Account VS Cost Center Transactions' => 'account-vs-cost-center-report',
             'Trial Balance Two' => 'trial-balance-two-report',
             'Voucher Entry Report' => 'voucher-entry-report',
+            'Advance Report' => 'advance-report',
         ];
         foreach ($accountingReports as $menuName => $slug) {
             $reportMenu = Menu::updateOrCreate(

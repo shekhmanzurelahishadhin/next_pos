@@ -284,6 +284,20 @@ export interface VoucherEntryReport {
   labels: Record<string, string> | [];
 }
 
+export interface AdvanceRow {
+  party_id: number;
+  party_name: string;
+  advance: number;
+  adjustment: number;
+  closing: number;
+}
+
+export interface AdvanceReport {
+  rows: AdvanceRow[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 export interface TrialBalanceTwoRow {
   id: number;
   code: string;
@@ -416,6 +430,11 @@ class AccountingReportService {
 
   async voucherEntryReport(filters: Record<string, string>): Promise<VoucherEntryReport> {
     const res = await api.get(`${URL}/voucher-entry`, { params: filters });
+    return res.data.data;
+  }
+
+  async advanceReport(filters: Record<string, string>): Promise<AdvanceReport> {
+    const res = await api.get(`${URL}/advance`, { params: filters });
     return res.data.data;
   }
 
