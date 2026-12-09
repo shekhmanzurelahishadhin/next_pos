@@ -171,6 +171,7 @@ const navItems: NavItem[] = [
       { group: "Report", name: "Cost Center Wise Expense Report", path: "/accounting/report/cost-center-wise-expense", requiredPermissions: ["cost-center-wise-expense-report.view"] },
       { group: "Report", name: "Account VS Cost Center Transactions", path: "/accounting/report/account-vs-cost-center", requiredPermissions: ["account-vs-cost-center-report.view"] },
       { group: "Report", name: "Trial Balance Two", path: "/accounting/report/trial-balance-two", requiredPermissions: ["trial-balance-two-report.view"] },
+      { group: "Report", name: "Voucher Entry Report", path: "/accounting/report/voucher-entry", requiredPermissions: ["voucher-entry-report.view"] },
     ],
   },
 ];

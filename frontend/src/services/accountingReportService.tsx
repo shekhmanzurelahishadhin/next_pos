@@ -7,6 +7,7 @@ export interface AccountingReportOptions {
   voucher_types: Option[];
   cost_centers: Option[];
   users: Option[];
+  currencies?: Option[];
 }
 
 export interface ReportHead {
@@ -256,6 +257,33 @@ export interface CostCenterWiseExpense {
   labels: Record<string, string> | [];
 }
 
+export interface VoucherEntryRow {
+  id: number;
+  voucher_type: string | null;
+  entry_date: string;
+  voucher_no: string;
+  company: string | null;
+  cost_center: string;
+  account_head: string | null;
+  account_code: string | null;
+  currency: string;
+  side: string;
+  foreign_amount: number;
+  amount: number;
+  narration: string | null;
+  source_no: string | null;
+  source: string;
+  cheque_no: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface VoucherEntryReport {
+  rows: VoucherEntryRow[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 export interface TrialBalanceTwoRow {
   id: number;
   code: string;
@@ -383,6 +411,11 @@ class AccountingReportService {
 
   async trialBalanceTwo(filters: Record<string, string>): Promise<TrialBalanceTwo> {
     const res = await api.get(`${URL}/trial-balance-two`, { params: filters });
+    return res.data.data;
+  }
+
+  async voucherEntryReport(filters: Record<string, string>): Promise<VoucherEntryReport> {
+    const res = await api.get(`${URL}/voucher-entry`, { params: filters });
     return res.data.data;
   }
 

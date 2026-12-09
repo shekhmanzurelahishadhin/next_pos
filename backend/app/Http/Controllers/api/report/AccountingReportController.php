@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 class AccountingReportController extends Controller
 {
     // every accounting report can use the search form lists
-    const ANY_REPORT = 'permission:day-book-report.view|book-ledger-report.view|daily-cash-statement-report.view|group-ledger-report.view|account-vs-cost-center-report.view';
+    const ANY_REPORT = 'permission:day-book-report.view|book-ledger-report.view|daily-cash-statement-report.view|group-ledger-report.view|account-vs-cost-center-report.view|voucher-entry-report.view';
 
     public function __construct(private AccountingReportService $service, private JournalEntryService $journalService)
     {
@@ -31,6 +31,7 @@ class AccountingReportController extends Controller
         $this->middleware('permission:cost-center-wise-expense-report.view')->only('costCenterWiseExpense');
         $this->middleware('permission:account-vs-cost-center-report.view')->only('accountVsCostCenter');
         $this->middleware('permission:trial-balance-two-report.view')->only('trialBalanceTwo');
+        $this->middleware('permission:voucher-entry-report.view')->only('voucherEntryReport');
         $this->middleware('permission:bank-cheque-book-report.view|cheque-book-wise-payment-report.view')->only('chequeBanks');
     }
 
@@ -265,6 +266,36 @@ class AccountingReportController extends Controller
         ]);
 
         return ApiResponse::success($this->service->costCenterWiseExpense($filters), 'Cost center wise expense report retrieve successfully');
+    }
+
+    public function voucherEntryReport(Request $request)
+    {
+        // parts_bazar: "Warning! Please select date range!"; every other field is a filter
+        $message = 'Please select date range!';
+        $filters = $request->validate([
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'entry_date' => 'nullable|date',
+            'voucher_type' => 'nullable|integer|exists:voucher_types,id',
+            'entry_no' => 'nullable|string|max:20',
+            'company_id' => 'nullable|integer|exists:companies,id',
+            'ca_id' => 'nullable|integer|exists:chart_of_acs,id',
+            'currency_id' => 'nullable|integer',
+            'transaction_type' => 'nullable|in:3,4',
+            'amount_in_foreign_currency' => 'nullable|numeric|min:0',
+            'amount' => 'nullable|numeric|min:0',
+        ], [
+            'start_date.required' => $message,
+            'end_date.required' => $message,
+            'voucher_type.exists' => 'Voucher Type is invalid.',
+            'company_id.exists' => 'Company is invalid.',
+            'ca_id.exists' => 'Account Head is invalid.',
+            'transaction_type.in' => 'DR/CR is invalid.',
+            'amount_in_foreign_currency.numeric' => 'Foreign Amount must be a number.',
+            'amount.numeric' => 'BDT Amount must be a number.',
+        ]);
+
+        return ApiResponse::success($this->service->voucherEntryReport($filters), 'Voucher entry report retrieve successfully');
     }
 
     public function trialBalanceTwo(Request $request)

@@ -39,10 +39,17 @@ class AccountingReportService
             $users[] = ['value' => (string) $user->id, 'label' => $user->name];
         }
 
+        $currencies = [];
+        $currencyRows = DB::table('lookups')->where('type', 'currency')->whereNull('deleted_at')->orderBy('code')->get(['code', 'name']);
+        foreach ($currencyRows as $currency) {
+            $currencies[] = ['value' => (string) $currency->code, 'label' => $currency->name];
+        }
+
         return [
             'voucher_types' => $voucherTypes,
             'cost_centers' => $costCenters,
             'users' => $users,
+            'currencies' => $currencies,
         ];
     }
 
@@ -1254,6 +1261,160 @@ class AccountingReportService
             'company' => $this->inventoryReports->company($filters['company_id']),
             'labels' => $labels,
         ];
+    }
+
+    // Voucher Entry Report (parts_bazar journalEntry/voucherEntryReport): every voucher line
+    // that matches the filters, with who made it and when
+    public function voucherEntryReport(array $filters): array
+    {
+        $query = DB::table('journal_entries')
+            ->leftJoin('chart_of_acs', 'chart_of_acs.id', '=', 'journal_entries.ca_id')
+            ->leftJoin('companies', 'companies.id', '=', 'journal_entries.company_id')
+            ->leftJoin('cost_centers', 'cost_centers.id', '=', 'journal_entries.cost_center_id')
+            ->leftJoin('voucher_types', 'voucher_types.id', '=', 'journal_entries.voucher_type')
+            ->leftJoin('users', 'users.id', '=', 'journal_entries.created_by')
+            ->where('journal_entries.is_canceled', 0);
+
+        // an Entry Date is used in place of the date range (like parts_bazar)
+        if (!empty($filters['entry_date'])) {
+            $query->where('journal_entries.entry_date', $filters['entry_date']);
+        } else {
+            $query->whereBetween('journal_entries.entry_date', [$filters['start_date'], $filters['end_date']]);
+        }
+        if (!empty($filters['entry_no'])) {
+            $query->where('journal_entries.entry_no', $filters['entry_no']);
+        }
+        if (!empty($filters['ca_id'])) {
+            $query->where('journal_entries.ca_id', $filters['ca_id']);
+        }
+        if (!empty($filters['voucher_type'])) {
+            $query->where('journal_entries.voucher_type', $filters['voucher_type']);
+        }
+        if (!empty($filters['currency_id'])) {
+            $query->where('journal_entries.currency_id', $filters['currency_id']);
+        }
+        if (!empty($filters['transaction_type'])) {
+            $query->where('journal_entries.transaction_type', $filters['transaction_type']);
+        }
+        if (isset($filters['amount_in_foreign_currency']) && $filters['amount_in_foreign_currency'] !== '') {
+            $query->where('journal_entries.amount_in_foreign_currency', $filters['amount_in_foreign_currency']);
+        }
+        if (isset($filters['amount']) && $filters['amount'] !== '') {
+            $query->where('journal_entries.amount', $filters['amount']);
+        }
+        $this->companyFilter($query, $filters);
+
+        $records = $query
+            ->orderBy('journal_entries.entry_date')
+            ->orderBy('journal_entries.voucher_type')
+            ->orderBy('journal_entries.entry_no')
+            ->orderBy('journal_entries.transaction_type')
+            ->orderBy('journal_entries.id')
+            ->get([
+                'journal_entries.id', 'journal_entries.voucher_type', 'journal_entries.entry_date', 'journal_entries.entry_no',
+                'journal_entries.currency_id', 'journal_entries.transaction_type', 'journal_entries.amount_in_foreign_currency',
+                'journal_entries.amount', 'journal_entries.narration', 'journal_entries.entry_source_type',
+                'journal_entries.entry_source_no', 'journal_entries.cheque_no', 'journal_entries.created_at',
+                'chart_of_acs.title as head_title', 'chart_of_acs.code as head_code',
+                'companies.name as company_name',
+                'cost_centers.title as cost_center_title', 'cost_centers.code as cost_center_code',
+                'voucher_types.name as voucher_type_name', 'voucher_types.type_format',
+                'users.name as created_by_name',
+            ]);
+
+        $currencyNames = [];
+        $currencyRows = DB::table('lookups')->where('type', 'currency')->get(['code', 'name']);
+        foreach ($currencyRows as $currency) {
+            $currencyNames[$currency->code] = $currency->name;
+        }
+
+        $rows = [];
+        foreach ($records as $record) {
+            $side = 'Dr';
+            if ($record->transaction_type == JournalEntry::CREDIT) {
+                $side = 'Cr';
+            }
+            $costCenter = '';
+            if ($record->cost_center_title) {
+                $costCenter = $this->costCenterName($record->cost_center_title, $record->cost_center_code);
+            }
+            $source = '';
+            if (isset(JournalEntry::SOURCE_NAMES[$record->entry_source_type])) {
+                $source = JournalEntry::SOURCE_NAMES[$record->entry_source_type];
+            }
+            $currency = '';
+            if (isset($currencyNames[$record->currency_id])) {
+                $currency = $currencyNames[$record->currency_id];
+            }
+            $createdAt = '';
+            if ($record->created_at) {
+                $createdAt = date('Y-m-d H:i:s', strtotime($record->created_at));
+            }
+
+            $rows[] = [
+                'id' => $record->id,
+                'voucher_type' => $record->voucher_type_name,
+                'entry_date' => $record->entry_date,
+                'voucher_no' => $record->type_format . '# ' . $record->entry_no,
+                'company' => $record->company_name,
+                'cost_center' => $costCenter,
+                'account_head' => $record->head_title,
+                'account_code' => $record->head_code,
+                'currency' => $currency,
+                'side' => $side,
+                'foreign_amount' => (float) $record->amount_in_foreign_currency,
+                'amount' => (float) $record->amount,
+                'narration' => $record->narration,
+                'source_no' => $record->entry_source_no,
+                'source' => $source,
+                'cheque_no' => $record->cheque_no,
+                'created_by' => $record->created_by_name,
+                'created_at' => $createdAt,
+            ];
+        }
+
+        return [
+            'rows' => $rows,
+            'company' => $this->inventoryReports->company($filters['company_id'] ?? null),
+            'labels' => $this->voucherEntryLabels($filters, $currencyNames),
+        ];
+    }
+
+    private function voucherEntryLabels(array $filters, array $currencyNames): array
+    {
+        $labels = [];
+        if (!empty($filters['entry_date'])) {
+            $labels['Entry Date'] = date('d-m-Y', strtotime($filters['entry_date']));
+        }
+        if (!empty($filters['voucher_type'])) {
+            $labels['Voucher Type'] = DB::table('voucher_types')->where('id', $filters['voucher_type'])->value('name');
+        }
+        if (!empty($filters['entry_no'])) {
+            $labels['Entry No'] = $filters['entry_no'];
+        }
+        if (!empty($filters['company_id'])) {
+            $labels['Company'] = DB::table('companies')->where('id', $filters['company_id'])->value('name');
+        }
+        if (!empty($filters['ca_id'])) {
+            $labels['Account Head'] = DB::table('chart_of_acs')->where('id', $filters['ca_id'])->value('title');
+        }
+        if (!empty($filters['currency_id']) && isset($currencyNames[$filters['currency_id']])) {
+            $labels['Currency'] = $currencyNames[$filters['currency_id']];
+        }
+        if (!empty($filters['transaction_type'])) {
+            if ($filters['transaction_type'] == JournalEntry::CREDIT) {
+                $labels['DR/CR'] = 'Cr';
+            } else {
+                $labels['DR/CR'] = 'Dr';
+            }
+        }
+        if (isset($filters['amount_in_foreign_currency']) && $filters['amount_in_foreign_currency'] !== '') {
+            $labels['Foreign Amount'] = $filters['amount_in_foreign_currency'];
+        }
+        if (isset($filters['amount']) && $filters['amount'] !== '') {
+            $labels['BDT Amount'] = $filters['amount'];
+        }
+        return $labels;
     }
 
     // Trial Balance Two (parts_bazar journalEntry/trialBalanceTwo): every head with no child,
