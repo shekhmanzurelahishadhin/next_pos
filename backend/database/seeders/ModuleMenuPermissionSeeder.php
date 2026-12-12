@@ -862,6 +862,22 @@ class ModuleMenuPermissionSeeder extends Seeder
             );
         }
 
+        // Sales Quotation
+        $saleQuotationMenu = Menu::updateOrCreate(
+            ['name' => 'Sales Quotation', 'module_id' => $salesModule->id],
+            ['slug' => 'sale-quotation']
+        );
+        foreach (['create', 'view', 'edit', 'delete'] as $action) {
+            Permission::updateOrCreate(
+                ['name' => "sale-quotation.{$action}", 'guard_name' => 'web'],
+                [
+                    'module_id'   => $salesModule->id,
+                    'menu_id'     => $saleQuotationMenu->id,
+                    'sub_menu_id' => null,
+                ]
+            );
+        }
+
         // Sales Return
         $saleReturnMenu = Menu::updateOrCreate(
             ['name' => 'Sales Return', 'module_id' => $salesModule->id],

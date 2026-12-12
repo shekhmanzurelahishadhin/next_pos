@@ -33,6 +33,7 @@ use App\Http\Controllers\api\report\AccountingReportController;
 use App\Http\Controllers\api\sales\CustomerController;
 use App\Http\Controllers\api\sales\CustomersContactController;
 use App\Http\Controllers\api\sales\SaleController;
+use App\Http\Controllers\api\sales\SaleQuotationController;
 use App\Http\Controllers\api\sales\SaleReturnController;
 use App\Http\Controllers\api\sales\MoneyReceiptController;
 use App\Http\Controllers\api\purchase\SupplierPaymentController;
@@ -533,6 +534,17 @@ Route::prefix('v1')->group(function () {
                 Route::put('/{sale}', [SaleController::class, 'update']);
                 Route::delete('/{sale}', [SaleController::class, 'destroy']);
                 Route::post('/{sale}/approve', [SaleController::class, 'approve']);
+            });
+
+            // Sales Quotation (a price offer only: no stock, journal or due)
+            Route::prefix('sale-quotations')->group(function () {
+                Route::get('/', [SaleQuotationController::class, 'index']);
+                Route::post('/', [SaleQuotationController::class, 'store']);
+                Route::get('/search-products', [SaleQuotationController::class, 'searchProducts']);
+                Route::get('/search-customers', [SaleQuotationController::class, 'searchCustomers']);
+                Route::get('/{id}', [SaleQuotationController::class, 'show']);
+                Route::put('/{saleQuotation}', [SaleQuotationController::class, 'update']);
+                Route::delete('/{saleQuotation}', [SaleQuotationController::class, 'destroy']);
             });
 
             // Sales Return (stock back in, lowers the customer due)

@@ -24,6 +24,7 @@ class ScrollCode extends Model
             'purchase_return'  => 'Purchase Return',
             'supplier_payment' => 'Supplier Payment',
             'sales_invoice'    => 'Sales Invoice',
+            'sales_quotation'  => 'Sales Quotation',
             'sales_return'     => 'Sales Return',
             'money_receipt'    => 'Money Receipt',
             'expense'          => 'Expense',

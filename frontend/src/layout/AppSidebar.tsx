@@ -130,6 +130,8 @@ const navItems: NavItem[] = [
       { group: "Customer", name: "Customers Contact", path: "/sales/customers-contact", requiredPermissions: ["customer-contact.view", "customer-contact.create", "customer-contact.edit", "customer-contact.delete"] },
       { group: "Sales", name: "Sales", path: "/sales/sale", requiredPermissions: ["sale.create"] },
       { group: "Sales", name: "Sales Manage", path: "/sales/manage", requiredPermissions: ["sale.view", "sale.create", "sale.edit", "sale.delete", "sale.approve"] },
+      { group: "Quotation", name: "Sales Quotation", path: "/sales/quotation", requiredPermissions: ["sale-quotation.create"] },
+      { group: "Quotation", name: "Sales Quotation Manage", path: "/sales/quotation-manage", requiredPermissions: ["sale-quotation.view", "sale-quotation.create", "sale-quotation.edit", "sale-quotation.delete"] },
       { group: "Return", name: "Sales Return", path: "/sales/return", requiredPermissions: ["sale-return.create"] },
       { group: "Return", name: "Sales Return Manage", path: "/sales/return-manage", requiredPermissions: ["sale-return.view", "sale-return.create", "sale-return.delete"] },
       { group: "Money Receipt", name: "Money Receipt", path: "/sales/money-receipt", requiredPermissions: ["money-receipt.create"] },

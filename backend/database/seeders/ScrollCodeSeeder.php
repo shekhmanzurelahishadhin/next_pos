@@ -16,7 +16,7 @@ class ScrollCodeSeeder extends Seeder
             'year'  => ['0' => 'D', '1' => 'B', '2' => 'A', '3' => 'C', '4' => 'K',
                         '5' => 'G', '6' => 'R', '7' => 'O', '8' => 'U', '9' => 'N'],
             'prefix' => ['purchase_order' => 'PO', 'purchase_return' => 'PR', 'supplier_payment' => 'SP',
-                         'sales_invoice' => 'SI', 'sales_return' => 'SR', 'money_receipt' => 'MR',
+                         'sales_invoice' => 'SI', 'sales_quotation' => 'SQ', 'sales_return' => 'SR', 'money_receipt' => 'MR',
                          'expense' => 'E', 'balance_transfer' => 'BT'],
         ];
 
