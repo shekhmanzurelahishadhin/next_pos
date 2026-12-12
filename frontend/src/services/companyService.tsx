@@ -26,6 +26,19 @@ export interface PaginatedResponse<T> {
     total_pages?: number;
 }
 
+// what the Company form sends on save
+export interface CompanySaveData {
+  name: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  logo?: File | null;
+  status?: number;
+}
+
+// the form sends FormData when a file is attached
+export type CompanySaveDataOrFile = CompanySaveData | FormData;
+
 export interface CompanyFilters {
     search?: string;
     page?: number;
@@ -49,13 +62,13 @@ class CompanyService {
         return response.data.data;
     }
 
-    async createCompany(companyData: { name: string, code: string, email: string, phone: string, address: string, logo: string }): Promise<Company> {
-        const response = await api.post('/configure/companies', companyData);
+    async createCompany(data: CompanySaveDataOrFile): Promise<Company> {
+        const response = await api.post('/configure/companies', data);
         return response.data.data;
     }
 
-    async updateCompany(id: number, companyData: { name: string, code: string, email: string, phone: string, address: string, logo: string, status: string }): Promise<Company> {
-        const response = await api.post(`/configure/companies/${id}`, companyData, { headers: { "Content-Type": "multipart/form-data" } });
+    async updateCompany(id: number, data: CompanySaveDataOrFile): Promise<Company> {
+        const response = await api.post(`/configure/companies/${id}`, data, { headers: { "Content-Type": "multipart/form-data" } });
         return response.data.data;
     }
 

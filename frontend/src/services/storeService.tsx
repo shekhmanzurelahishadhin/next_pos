@@ -23,6 +23,15 @@ export interface PaginatedResponse<T> {
   total_pages?: number;
 }
 
+// what the Store form sends on save
+export interface StoreSaveData {
+  name: string;
+  company_id?: number | null;
+  code?: string;
+  address?: string;
+  status?: number;
+}
+
 export interface StoreFilters {
   search?: string;
   page?: number;
@@ -46,13 +55,13 @@ class StoreService {
     return response.data.data;
   }
 
-  async createStore(storeData: { name: string, company_id: number, code?: string, address?: string }): Promise<Store> {
-    const response = await api.post('/configure/stores', storeData);
+  async createStore(data: StoreSaveData): Promise<Store> {
+    const response = await api.post('/configure/stores', data);
     return response.data.data;
   }
 
-  async updateStore(id: number, storeData: { name: string, company_id: number, code?: string, address?: string, status?: string }): Promise<Store> {
-    const response = await api.put(`/configure/stores/${id}`, storeData);
+  async updateStore(id: number, data: StoreSaveData): Promise<Store> {
+    const response = await api.put(`/configure/stores/${id}`, data);
     return response.data.data;
   }
 

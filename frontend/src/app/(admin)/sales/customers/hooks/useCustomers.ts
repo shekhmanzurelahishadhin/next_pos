@@ -7,7 +7,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { api } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { apiErrorMessage, apiFieldErrors } from "@/lib/options";
-import { customerService, Customer } from "@/services/customerService";
+import { customerService, Customer, CustomerSaveDataOrFile } from "@/services/customerService";
 import { lookupService } from "@/services/lookupService";
 
 type IdOption = { value: number; label: string };
@@ -157,17 +157,7 @@ export const useCustomers = () => {
     }
   }, [loadCustomers]);
 
-  const handleSave = useCallback(async (customerData: {
-    name: string,
-    code: string,
-    phone: string,
-    address: string,
-    opening_balance_type: number,
-    opening_balance: number,
-    timezone: string,
-    email: string,
-    status: string
-  }) => {
+  const handleSave = useCallback(async (customerData: CustomerSaveDataOrFile) => {
     try {
       setSaving(true);
       setBackendErrors({});

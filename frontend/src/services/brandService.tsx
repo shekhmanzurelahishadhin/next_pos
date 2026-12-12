@@ -19,6 +19,12 @@ export interface PaginatedResponse<T> {
   total_pages?: number;
 }
 
+// what the Brand form sends on save
+export interface BrandSaveData {
+  name: string;
+  status?: number;
+}
+
 export interface BrandFilters {
   search?: string;
   page?: number;
@@ -38,13 +44,13 @@ class BrandService {
     return response.data.data;
   }
 
-  async createBrand(brandData: { name: string}): Promise<Brand> {
-    const response = await api.post('/configure/brands', brandData);
+  async createBrand(data: BrandSaveData): Promise<Brand> {
+    const response = await api.post('/configure/brands', data);
     return response.data.data;
   }
 
-  async updateBrand(id: number, brandData: { name: string, status: string }): Promise<Brand> {
-    const response = await api.put(`/configure/brands/${id}`, brandData);
+  async updateBrand(id: number, data: BrandSaveData): Promise<Brand> {
+    const response = await api.put(`/configure/brands/${id}`, data);
     return response.data.data;
   }
 

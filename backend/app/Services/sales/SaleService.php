@@ -52,6 +52,10 @@ class SaleService
                 'sales.cash_due',
                 'sales.memo_no',
                 'sales.grand_total',
+                'sales.overall_discount',
+                'sales.vat_per',
+                'sales.vat_amount',
+                'sales.grand_total_with_vat',
                 'sales.received_amount',
                 'sales.due_amount',
                 'sales.status',
@@ -259,7 +263,7 @@ class SaleService
         $sold = Sale::where('customer_id', $customerId)
             ->where('status', Sale::APPROVED)
             ->whereDate('order_date', '<=', $today)
-            ->sum('grand_total');
+            ->sum('grand_total_with_vat');
 
         // an Adjustment MR only moves old advance onto invoices, its amount was counted already
         $received = MoneyReceipt::where('customer_id', $customerId)
@@ -277,16 +281,38 @@ class SaleService
         return round($opening + $sold + $refunded - $received - $returned, 2);
     }
 
+    /**
+     * The items of a sale as one text, e.g. "111|2;222|1", so two sales can be compared.
+     */
+    private function itemsKey(array $items): string
+    {
+        $parts = [];
+        foreach ($items as $item) {
+            $parts[] = $item['barcode'] . '|' . (float) $item['qty'];
+        }
+        sort($parts);
+        return implode(';', $parts);
+    }
+
     public function createSale(array $data): Sale
     {
-        // same customer, date and company saved in the last 30 seconds = double click
-        $duplicate = Sale::where('customer_id', $data['customer_id'])
+        // same customer, date, company and the same items saved in the last 30 seconds = double click.
+        // A new sale with other items for the same customer (walk-in) is allowed.
+        $recentSales = Sale::with('details')
+            ->where('customer_id', $data['customer_id'])
             ->whereDate('order_date', $data['order_date'])
             ->where('company_id', $data['company_id'])
             ->where('created_at', '>=', now()->subSeconds(30))
-            ->exists();
-        if ($duplicate) {
-            throw new \RuntimeException('Duplicate submission detected. Please wait a few seconds.');
+            ->get();
+        $newItems = $this->itemsKey($data['items']);
+        foreach ($recentSales as $recentSale) {
+            $oldItems = [];
+            foreach ($recentSale->details as $detail) {
+                $oldItems[] = ['barcode' => $detail->barcode, 'qty' => $detail->qty];
+            }
+            if ($this->itemsKey($oldItems) === $newItems) {
+                throw new \RuntimeException('Duplicate submission detected. Please wait a few seconds.');
+            }
         }
 
         DB::beginTransaction();
@@ -366,16 +392,23 @@ class SaleService
         try {
             $detail->delete();
 
-            // the received amount can not be more than the new total
+            // the same discount and VAT % on the new total; if the discount is now bigger than the total it goes
             $grandTotal = (float) $sale->details()->sum('total_amount');
-            $received = (float) $sale->received_amount;
-            if ($received > $grandTotal) {
-                $received = $grandTotal;
+            $overallDiscount = (float) $sale->overall_discount;
+            if ($overallDiscount > $grandTotal) {
+                $overallDiscount = 0;
             }
-            $sale->update([
-                'grand_total'     => $grandTotal,
+            $totals = $this->totals($grandTotal, $overallDiscount, (float) $sale->vat_per);
+
+            // the received amount can not be more than the new total
+            $payable = $totals['grand_total_with_vat'];
+            $received = (float) $sale->received_amount;
+            if ($received > $payable) {
+                $received = $payable;
+            }
+            $sale->update($totals + [
                 'received_amount' => $received,
-                'due_amount'      => $grandTotal - $received,
+                'due_amount'      => $payable - $received,
             ]);
 
             DB::commit();
@@ -413,7 +446,7 @@ class SaleService
                     'received_type' => $sale->received_type,
                     'lot_amount'    => $sale->received_amount,
                     'amount'        => $sale->received_amount,
-                    'bill_amount'   => $sale->grand_total,
+                    'bill_amount'   => $sale->grand_total_with_vat,
                     'created_by'    => Auth::id(),
                 ]);
                 // like parts_bazar: the cash receive voucher of this MR comes first
@@ -501,7 +534,7 @@ class SaleService
                 throw new \RuntimeException('Barcode ' . $item['barcode'] . ' not found.');
             }
             if ($item['qty'] > $this->availableStock($item['barcode'], $saleId)) {
-                throw new \RuntimeException('Quantity can not be grater than available stock (barcode ' . $item['barcode'] . ').');
+                throw new \RuntimeException('Quantity can not be greater than available stock (barcode ' . $item['barcode'] . ').');
             }
         }
 
@@ -509,16 +542,54 @@ class SaleService
         $dueLimitAccept = $data['due_limit_exceed_accept'] ?? 1;
         if ($data['cash_due'] == Sale::DUE && $dueLimitAccept == 2) {
             $customer = Customer::find($data['customer_id']);
-            if ((float) $customer->credit_limit < $this->grandTotal($data['items'])) {
+            $totals = $this->totals(
+                $this->grandTotal($data['items']),
+                (float) ($data['overall_discount'] ?? 0),
+                (float) ($data['vat_per'] ?? 0)
+            );
+            if ((float) $customer->credit_limit < $totals['grand_total_with_vat']) {
                 throw new \RuntimeException('Sorry! Due Limit Exceed!');
             }
         }
     }
 
+    /**
+     * Overall discount and VAT on the items total, like parts_bazar calculate():
+     * total with discount = total - discount, VAT = that x vat% / 100, payable = that + VAT.
+     */
+    public function totals(float $grandTotal, float $overallDiscount, float $vatPer): array
+    {
+        if ($grandTotal <= 0) {
+            $overallDiscount = 0;
+        }
+        if ($overallDiscount > $grandTotal) {
+            throw new \RuntimeException('Overall discount can not be greater than the total amount!');
+        }
+        $totalWithDiscount = round($grandTotal - $overallDiscount, 2);
+
+        if ($totalWithDiscount <= 0) {
+            $vatPer = 0;
+        }
+        $vatAmount = round($totalWithDiscount * $vatPer / 100, 2);
+
+        return [
+            'grand_total'                 => $grandTotal,
+            'overall_discount'            => $overallDiscount,
+            'total_with_overall_discount' => $totalWithDiscount,
+            'vat_per'                     => $vatPer,
+            'vat_amount'                  => $vatAmount,
+            'grand_total_with_vat'        => round($totalWithDiscount + $vatAmount, 2),
+        ];
+    }
+
     // The sale fields from the form, with the totals worked out here
     private function headerData(array $data): array
     {
-        $grandTotal = $this->grandTotal($data['items']);
+        $totals = $this->totals(
+            $this->grandTotal($data['items']),
+            (float) ($data['overall_discount'] ?? 0),
+            (float) ($data['vat_per'] ?? 0)
+        );
 
         // only a cash sale has a received type and amount
         $receivedType = null;
@@ -528,12 +599,12 @@ class SaleService
             $received = (float) ($data['received_amount'] ?? 0);
         }
 
-        $due = $grandTotal - $received;
+        $due = $totals['grand_total_with_vat'] - $received;
         if ($due < 0) {
             $due = 0;
         }
 
-        return [
+        return $totals + [
             'company_id'              => $data['company_id'],
             'order_date'              => $data['order_date'],
             'cash_due'                => $data['cash_due'],
@@ -543,7 +614,6 @@ class SaleService
             'car_name'                => $data['car_name'] ?? null,
             'car_no'                  => $data['car_no'] ?? null,
             'due_limit_exceed_accept' => $data['due_limit_exceed_accept'] ?? 1,
-            'grand_total'             => $grandTotal,
             'received_type'           => $receivedType,
             'received_amount'         => $received,
             'due_amount'              => $due,

@@ -403,6 +403,38 @@ export interface ReportProduct {
   part_number: string;
 }
 
+// Assemble / Disassemble Report: one part line under its main product
+export interface AssemblyReportRow {
+  id: number;
+  entry_id: number;
+  type: number;
+  type_name: string;
+  entry_no: string;
+  entry_date: string;
+  status: number;
+  status_name: string;
+  main_product_name: string;
+  main_part_number: string;
+  main_barcode: string | null;
+  main_qty: number;
+  main_unit_price: number;
+  main_total_price: number;
+  store_name: string | null;
+  created_by_name: string | null;
+  part_name: string;
+  part_part_number: string;
+  part_barcode: string | null;
+  part_qty: number;
+  part_unit_price: number;
+  part_total_price: number;
+}
+
+export interface AssemblyReport {
+  rows: AssemblyReportRow[];
+  company: ReportCompany | null;
+  labels: Record<string, string> | [];
+}
+
 class ReportService {
   async searchProducts(term: string): Promise<ReportProduct[]> {
     const res = await api.get("/reports/search-products", { params: { term } });
@@ -519,6 +551,11 @@ class ReportService {
   // Alert Quantity Report and Out Of Stock Report
   async productStockReport(kind: "alert-qty" | "out-of-stock", filters: Record<string, string>): Promise<ProductStockReport> {
     const res = await api.get(`/reports/inventory/${kind}`, { params: filters });
+    return res.data.data;
+  }
+
+  async assembly(filters: Record<string, string>): Promise<AssemblyReport> {
+    const res = await api.get("/reports/inventory/assembly", { params: filters });
     return res.data.data;
   }
 

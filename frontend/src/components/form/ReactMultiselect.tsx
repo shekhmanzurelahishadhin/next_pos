@@ -79,7 +79,7 @@ const ReactMultiSelect: React.FC<ReactMultiSelectProps> = ({
       components={animatedComponents}
       classNamePrefix="select"
       value={selectedOptions}
-      onChange={(selected) => onChange(selected.map((s: any) => s.value))}
+      onChange={(selected) => onChange(selected.map((option: Option) => option.value))}
       options={options}
       placeholder={placeholder}
       classNames={{

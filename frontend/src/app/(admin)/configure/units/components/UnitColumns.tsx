@@ -5,18 +5,6 @@ import StatusBadge from "@/components/ui/badge/StatusBadge";
 import { FiEye, FiEdit, FiTrash, FiRefreshCw } from "@/icons/index";
 import { Unit } from "@/services/unitService";
 
-declare module '@tanstack/react-table' {
-  interface ColumnMeta<TData, TValue> {
-    filterVariant?: 'text' | 'select' | 'searchSelect' | 'none';
-    filterOptions?: { value: string; label: string }[];
-    exportable?: boolean;
-    exportHeader?: string;
-    placeholder?: string;
-    exportValue?: (row: TData, index?: number) => string | number;
-    widthClass?: string;
-  }
-}
-
 interface UseUnitColumnsProps {
   hasPermission: (permission: string) => boolean;
   onView: (unit: Unit) => void;
@@ -27,7 +15,7 @@ interface UseUnitColumnsProps {
   pageIndex: number;
   pageSize: number;
   formatDate: (dateString?: string) => string;
-  status: { value: string; label: string }[];
+  status: { value: number; label: string }[];
 }
 
 export const useUnitColumns = ({

@@ -3,7 +3,7 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import { BrandForm } from "./BrandForm";
 import { BrandDetailView } from "./BrandDetailView";
-import { Brand } from "@/services/brandService";
+import { Brand, BrandSaveData } from "@/services/brandService";
 
 interface BrandModalProps {
   isOpen: boolean;
@@ -12,7 +12,7 @@ interface BrandModalProps {
   mode: 'view' | 'edit' | 'create';
   saving: boolean;
   onClose: () => void;
-  onSave: (brandData: { name: string }) => void;
+  onSave: (brandData: BrandSaveData) => void;
   backendErrors?: Record<string, string>;
   formatDate: (dateString?: string) => string;
 }

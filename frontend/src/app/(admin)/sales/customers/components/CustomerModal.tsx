@@ -3,7 +3,7 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import { CustomerForm } from "./CustomerForm";
 import { CustomerDetailView } from "./CustomerDetailView";
-import { Customer } from "@/services/customerService";
+import { Customer, CustomerSaveDataOrFile } from "@/services/customerService";
 
 interface CustomerModalProps {
   isOpen: boolean;
@@ -15,7 +15,7 @@ interface CustomerModalProps {
   mode: 'view' | 'edit' | 'create';
   saving: boolean;
   onClose: () => void;
-  onSave: (customerData: { name: string }) => void;
+  onSave: (customerData: CustomerSaveDataOrFile) => void;
   backendErrors?: Record<string, string>; // Add this prop
   formatDate: (dateString?: string) => string;
 }

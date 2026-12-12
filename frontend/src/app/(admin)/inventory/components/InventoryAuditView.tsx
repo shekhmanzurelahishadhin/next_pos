@@ -7,6 +7,28 @@ import Button from "@/components/ui/button/Button";
 import { printHtml } from "@/lib/print";
 import { formatDate } from "@/lib/format";
 import { inventoryAuditService } from "@/services/inventoryAuditService";
+import { CompanyRef, NamedRef, NumberText, ProductRef } from "@/types/printView";
+
+interface AuditLine {
+  id: number;
+  barcode: string | null;
+  erp_qty: NumberText;
+  physical_qty: NumberText;
+  product: ProductRef | null;
+  location: NamedRef | null;
+}
+
+interface AuditEntry {
+  entry_no: string;
+  remarks: string | null;
+  created_at: string;
+  audit_name: { audit_name: string; from_date: string | null; to_date: string | null } | null;
+  company: CompanyRef | null;
+  store: NamedRef | null;
+  location: NamedRef | null;
+  created_by: NamedRef | null;
+  details: AuditLine[];
+}
 
 const PRINT_STYLE = `
   body { font-family: Arial, sans-serif; font-size: 12px; color: #111; margin: 24px; }
@@ -43,7 +65,7 @@ function diffClass(diff: number) {
 }
 
 export function InventoryAuditViewModal({ auditId, onClose }: { auditId: number | null; onClose: () => void }) {
-  const [audit, setAudit] = useState<any>(null);
+  const [audit, setAudit] = useState<AuditEntry | null>(null);
   const [onlyDifference, setOnlyDifference] = useState(false);
   const printArea = useRef<HTMLDivElement>(null);
 
@@ -66,7 +88,7 @@ export function InventoryAuditViewModal({ auditId, onClose }: { auditId: number 
   }
 
   // the lines to show, and their totals
-  const lines: any[] = [];
+  const lines: AuditLine[] = [];
   let erpTotal = 0;
   let physicalTotal = 0;
   if (audit) {

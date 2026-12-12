@@ -107,6 +107,10 @@ const navItems: NavItem[] = [
       { group: "Short List", name: "Short List Order Manage", path: "/inventory/short-list-order-manage", requiredPermissions: ["short-list-order.view", "short-list-order.create", "short-list-order.delete"] },
       { group: "Transfer", name: "Stock Transfer Entry", path: "/inventory/stock-transfer", requiredPermissions: ["stock-transfer.create"] },
       { group: "Transfer", name: "Stock Transfer Manage", path: "/inventory/stock-transfer-manage", requiredPermissions: ["stock-transfer.view", "stock-transfer.create", "stock-transfer.edit", "stock-transfer.delete", "stock-transfer.approve"] },
+      { group: "Assemble", name: "Assemble Entry", path: "/inventory/assemble", requiredPermissions: ["product-assembly.create"] },
+      { group: "Assemble", name: "Assemble Manage", path: "/inventory/assemble-manage", requiredPermissions: ["product-assembly.view", "product-assembly.create", "product-assembly.edit", "product-assembly.delete", "product-assembly.approve", "product-assembly.reverse"] },
+      { group: "Assemble", name: "Disassemble Entry", path: "/inventory/disassemble", requiredPermissions: ["product-assembly.create"] },
+      { group: "Assemble", name: "Disassemble Manage", path: "/inventory/disassemble-manage", requiredPermissions: ["product-assembly.view", "product-assembly.create", "product-assembly.edit", "product-assembly.delete", "product-assembly.approve", "product-assembly.reverse"] },
       { group: "Audit", name: "Audit Name Setup", path: "/inventory/audit-names", requiredPermissions: ["audit-name.view", "audit-name.create", "audit-name.edit", "audit-name.delete"] },
       { group: "Audit", name: "Inventory Audit Entry", path: "/inventory/audit", requiredPermissions: ["inventory-audit.create"] },
       { group: "Audit", name: "Inventory Audit Manage", path: "/inventory/audit-manage", requiredPermissions: ["inventory-audit.view", "inventory-audit.create", "inventory-audit.edit", "inventory-audit.delete"] },
@@ -114,6 +118,7 @@ const navItems: NavItem[] = [
       { group: "Report", name: "Stock Amount Report", path: "/inventory/report/stock-amount", requiredPermissions: ["stock-amount-report.view"] },
       { group: "Report", name: "Alert Quantity Report", path: "/inventory/report/alert-qty", requiredPermissions: ["alert-qty-report.view"] },
       { group: "Report", name: "Out Of Stock Report", path: "/inventory/report/out-of-stock", requiredPermissions: ["out-of-stock-report.view"] },
+      { group: "Report", name: "Assemble / Disassemble Report", path: "/inventory/report/assemble", requiredPermissions: ["assemble-report.view"] },
     ],
   },
   {

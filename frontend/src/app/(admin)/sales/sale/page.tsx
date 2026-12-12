@@ -50,7 +50,7 @@ function SaleForm() {
   const editId = idInUrl > 0 ? idInUrl : null;
 
   const form = useSaleForm(editId);
-  const { header, entry, items, options } = form;
+  const { header, entry, items, options, totals } = form;
   const companyLocked = items.length > 0; // parts_bazar locks the company once items are in the grid
   const item = entry.item;
 
@@ -130,9 +130,41 @@ function SaleForm() {
 
           <Section title="Initials">
             <div className="space-y-2.5">
+              <Row label="Total">
+                <div className={`${readOnlyClass} flex items-center justify-end`}>{formatMoney(totals.grandTotal)}</div>
+              </Row>
+              <Row label="Overall Discount">
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={header.overall_discount}
+                  onChange={(e) => form.setHeaderField("overall_discount", e.target.value)}
+                  onWheel={blurOnWheel}
+                  className={`${inputClass} text-right`}
+                />
+              </Row>
+              <Row label="Total After Discount">
+                <div className={`${readOnlyClass} flex items-center justify-end`}>{formatMoney(totals.totalWithOverallDiscount)}</div>
+              </Row>
+              <Row label="VAT (%)">
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="any"
+                    value={header.vat_per}
+                    onChange={(e) => form.setHeaderField("vat_per", e.target.value)}
+                    onWheel={blurOnWheel}
+                    className={`${inputClass} text-right`}
+                  />
+                  <div className={`${readOnlyClass} flex items-center justify-end`} title="VAT Amount">{formatMoney(totals.vatAmount)}</div>
+                </div>
+              </Row>
               <Row label="Grand Total">
                 <div className="flex h-9 items-center justify-center rounded-md bg-gray-100 text-base font-bold text-success-600 dark:bg-gray-800 dark:text-success-400">
-                  {formatMoney(form.grandTotal)}
+                  {formatMoney(totals.grandTotalWithVat)}
                 </div>
               </Row>
               <Row label="Received Type" required={header.cash_due === "1"}>
@@ -300,7 +332,7 @@ function SaleForm() {
               {items.length > 0 && (
                 <tfoot>
                   <tr className="border-t border-gray-200 font-semibold text-gray-800 dark:border-gray-700 dark:text-white/90">
-                    <td colSpan={10} className="px-2 py-2 text-right">Grand Total</td>
+                    <td colSpan={10} className="px-2 py-2 text-right">Total</td>
                     <td className="px-2 py-2 text-right">{formatMoney(form.grandTotal)}</td>
                     <td />
                   </tr>

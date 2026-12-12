@@ -5,18 +5,6 @@ import StatusBadge from "@/components/ui/badge/StatusBadge";
 import { FiEye, FiEdit, FiTrash, FiRefreshCw } from "@/icons/index";
 import { Company } from "@/services/companyService";
 
-declare module '@tanstack/react-table' {
-  interface ColumnMeta<TData, TValue> {
-    filterVariant?: 'text' | 'select' | 'searchSelect' | 'none';
-    filterOptions?: { value: string; label: string }[];
-    exportable?: boolean;
-    exportHeader?: string;
-    placeholder?: string;
-    exportValue?: (row: TData, index?: number) => string | number;
-    widthClass?: string;
-  }
-}
-
 interface UseCompanyColumnsProps {
   hasPermission: (permission: string) => boolean;
   onView: (company: Company) => void;

@@ -31,6 +31,16 @@ export interface PaginatedResponse<T> {
     total_pages?: number;
 }
 
+// what the Lookup form sends on save
+export interface LookupSaveData {
+  name: string;
+  type: string;
+  code: string;
+  status?: number;
+  is_new?: string;
+  type_write?: string;
+}
+
 export interface LookupFilters {
     search?: string;
     page?: number;
@@ -63,13 +73,13 @@ class LookupService {
         return response.data;
     }
 
-    async createLookup(lookupData: { name: string}): Promise<Lookup> {
-        const response = await api.post('/configure/lookups', lookupData);
+    async createLookup(data: LookupSaveData): Promise<Lookup> {
+        const response = await api.post('/configure/lookups', data);
         return response.data.data;
     }
 
-    async updateLookup(id: number, lookupData: { name: string }): Promise<Lookup> {
-        const response = await api.put(`/configure/lookups/${id}`, lookupData);
+    async updateLookup(id: number, data: LookupSaveData): Promise<Lookup> {
+        const response = await api.put(`/configure/lookups/${id}`, data);
         return response.data.data;
     }
 

@@ -236,7 +236,13 @@ export default function SalesManage() {
         meta: { filterVariant: "none", mergeBy: bySo, widthClass: "w-[110px]" },
         cell: ({ row }) => (
           <div className="text-right">
-            <div className="font-semibold text-gray-800 dark:text-white/90">{formatMoney(row.original.grand_total)}</div>
+            <div className="font-semibold text-gray-800 dark:text-white/90">{formatMoney(row.original.grand_total_with_vat)}</div>
+            {Number(row.original.overall_discount) > 0 && (
+              <div className="text-xs text-gray-400">Discount {formatMoney(row.original.overall_discount)}</div>
+            )}
+            {Number(row.original.vat_amount) > 0 && (
+              <div className="text-xs text-gray-400">VAT {formatMoney(row.original.vat_amount)}</div>
+            )}
             <div className="text-xs text-gray-400">Received {formatMoney(row.original.received_amount)}</div>
             <div className="text-xs text-gray-400">Due {formatMoney(row.original.due_amount)}</div>
           </div>

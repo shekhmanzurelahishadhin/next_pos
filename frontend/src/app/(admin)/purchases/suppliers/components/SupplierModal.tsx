@@ -3,7 +3,7 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import { SupplierForm } from "./SupplierForm";
 import { SupplierDetailView } from "./SupplierDetailView";
-import { Supplier } from "@/services/supplierService";
+import { Supplier, SupplierSaveDataOrFile } from "@/services/supplierService";
 
 interface SupplierModalProps {
   isOpen: boolean;
@@ -13,7 +13,7 @@ interface SupplierModalProps {
   mode: 'view' | 'edit' | 'create';
   saving: boolean;
   onClose: () => void;
-  onSave: (supplierData: { name: string }) => void;
+  onSave: (supplierData: SupplierSaveDataOrFile) => void;
   backendErrors?: Record<string, string>;
   formatDate: (dateString?: string) => string;
 }

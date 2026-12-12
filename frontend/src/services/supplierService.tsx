@@ -26,6 +26,20 @@ export interface PaginatedResponse<T> {
     total_pages?: number;
 }
 
+// what the Supplier form sends on save
+export interface SupplierSaveData {
+  name: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  opening_balance_type?: number;
+  opening_balance?: number;
+  status?: number;
+}
+
+// the form sends FormData when a file is attached
+export type SupplierSaveDataOrFile = SupplierSaveData | FormData;
+
 export interface SupplierFilters {
     page?: number;
     per_page?: number;
@@ -49,13 +63,13 @@ class SupplierService {
         return response.data.data;
     }
 
-    async createSupplier(supplierData: { name: string, code: string, email: string, phone: string, address: string, opening_balance_type: number, opening_balance: number }): Promise<Supplier> {
-        const response = await api.post('/purchase/suppliers', supplierData);
+    async createSupplier(data: SupplierSaveDataOrFile): Promise<Supplier> {
+        const response = await api.post('/purchase/suppliers', data);
         return response.data.data;
     }
 
-    async updateSupplier(id: number, supplierData: { name: string, code: string, email: string, phone: string, address: string, opening_balance_type: number, opening_balance: number, status: string }): Promise<Supplier> {
-        const response = await api.put(`/purchase/suppliers/${id}`, supplierData);
+    async updateSupplier(id: number, data: SupplierSaveDataOrFile): Promise<Supplier> {
+        const response = await api.put(`/purchase/suppliers/${id}`, data);
         return response.data.data;
     }
 

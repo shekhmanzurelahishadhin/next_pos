@@ -3,16 +3,16 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import { UnitForm } from "./UnitForm";
 import { UnitDetailView } from "./UnitDetailView";
-import { Unit } from "@/services/unitService";
+import { Unit, UnitSaveData } from "@/services/unitService";
 
 interface UnitModalProps {
   isOpen: boolean;
-  status: { value: string; label: string }[];
+  status: { value: number; label: string }[];
   unit: Unit | null;
   mode: 'view' | 'edit' | 'create';
   saving: boolean;
   onClose: () => void;
-  onSave: (unitData: { name: string }) => void;
+  onSave: (unitData: UnitSaveData) => void;
   backendErrors?: Record<string, string>;
   formatDate: (dateString?: string) => string;
 }

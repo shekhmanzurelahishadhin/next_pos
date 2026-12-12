@@ -7,7 +7,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { api } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { apiErrorMessage, apiFieldErrors } from "@/lib/options";
-import { storeService, Store } from "@/services/storeService";
+import { storeService, Store, StoreSaveData } from "@/services/storeService";
 import { lookupService } from "@/services/lookupService";
 
 type IdOption = { value: number; label: string };
@@ -163,7 +163,7 @@ export const useStores = () => {
     }
   }, [loadStores]);
 
-  const handleSave = useCallback(async (storeData: { name: string, company_id: number, code?: string, address?: string, status?: string }) => {
+  const handleSave = useCallback(async (storeData: StoreSaveData) => {
     try {
       setSaving(true);
       setBackendErrors({});

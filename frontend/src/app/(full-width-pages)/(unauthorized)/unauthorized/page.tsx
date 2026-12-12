@@ -1,6 +1,5 @@
 import GridShape from "@/components/common/GridShape";
 import { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 
@@ -34,7 +33,7 @@ export default function Error401() {
         /> */}
 
         <p className="mt-10 mb-6 text-base text-gray-700 dark:text-gray-400 sm:text-lg">
-          You don't have permission to access this page!
+          You don&apos;t have permission to access this page!
         </p>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">

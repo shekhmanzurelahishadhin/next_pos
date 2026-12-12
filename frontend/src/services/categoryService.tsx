@@ -19,6 +19,12 @@ export interface PaginatedResponse<T> {
   total_pages?: number;
 }
 
+// what the Category form sends on save
+export interface CategorySaveData {
+  name: string;
+  status?: number;
+}
+
 export interface CategoryFilters {
   search?: string;
   page?: number;
@@ -38,13 +44,13 @@ class CategoryService {
     return response.data.data;
   }
 
-  async createCategory(categoryData: { name: string}): Promise<Category> {
-    const response = await api.post('/configure/categories', categoryData);
+  async createCategory(data: CategorySaveData): Promise<Category> {
+    const response = await api.post('/configure/categories', data);
     return response.data.data;
   }
 
-  async updateCategory(id: number, categoryData: { name: string, status: string }): Promise<Category> {
-    const response = await api.put(`/configure/categories/${id}`, categoryData);
+  async updateCategory(id: number, data: CategorySaveData): Promise<Category> {
+    const response = await api.put(`/configure/categories/${id}`, data);
     return response.data.data;
   }
 

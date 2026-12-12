@@ -24,6 +24,7 @@ use App\Http\Controllers\api\inventory\InventoryController;
 use App\Http\Controllers\api\inventory\ManualStockController;
 use App\Http\Controllers\api\inventory\ShortListOrderController;
 use App\Http\Controllers\api\inventory\StockTransferController;
+use App\Http\Controllers\api\inventory\ProductAssemblyController;
 use App\Http\Controllers\api\inventory\InventoryAuditController;
 use App\Http\Controllers\api\report\InventoryReportController;
 use App\Http\Controllers\api\report\SalesReportController;
@@ -31,13 +32,11 @@ use App\Http\Controllers\api\report\PurchaseReportController;
 use App\Http\Controllers\api\report\AccountingReportController;
 use App\Http\Controllers\api\sales\CustomerController;
 use App\Http\Controllers\api\sales\CustomersContactController;
-use App\Http\Controllers\api\sales\SellPriceController;
 use App\Http\Controllers\api\sales\SaleController;
 use App\Http\Controllers\api\sales\SaleReturnController;
 use App\Http\Controllers\api\sales\MoneyReceiptController;
 use App\Http\Controllers\api\purchase\SupplierPaymentController;
 use App\Http\Controllers\api\softConfig\ProductController;
-use App\Http\Controllers\api\softConfig\PurchasePriceController;
 use App\Http\Controllers\api\softConfig\ProductPriceController;
 use App\Http\Controllers\api\accounting\ChartOfAcController;
 use App\Http\Controllers\api\accounting\ChartOfAcOpeningController;
@@ -350,6 +349,19 @@ Route::prefix('v1')->group(function () {
                 Route::post('/{stockTransfer}/approve', [StockTransferController::class, 'approve']);
             });
 
+            // Assemble / Disassemble (pending -> approve = the stock moves -> reverse)
+            Route::prefix('product-assemblies')->group(function () {
+                Route::get('/', [ProductAssemblyController::class, 'index']);
+                Route::post('/', [ProductAssemblyController::class, 'store']);
+                Route::get('/search-barcodes', [ProductAssemblyController::class, 'searchBarcodes']);
+                Route::get('/search-products', [ProductAssemblyController::class, 'searchProducts']);
+                Route::get('/{id}', [ProductAssemblyController::class, 'show']);
+                Route::put('/{productAssembly}', [ProductAssemblyController::class, 'update']);
+                Route::delete('/{productAssembly}', [ProductAssemblyController::class, 'destroy']);
+                Route::post('/{productAssembly}/approve', [ProductAssemblyController::class, 'approve']);
+                Route::post('/{productAssembly}/reverse', [ProductAssemblyController::class, 'reverse']);
+            });
+
             // Audit Name Setup
             Route::prefix('audit-names')->group(function () {
                 Route::get('/', [InventoryAuditController::class, 'auditNames']);
@@ -379,6 +391,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('stock-amount', [InventoryReportController::class, 'stockAmount']);
                 Route::get('alert-qty', [InventoryReportController::class, 'alertQty']);
                 Route::get('out-of-stock', [InventoryReportController::class, 'outOfStock']);
+                Route::get('assembly', [InventoryReportController::class, 'assembly']);
             });
             Route::get('configure/products', [InventoryReportController::class, 'productReport']);
             Route::get('search-customers', [SalesReportController::class, 'searchCustomers']);
@@ -444,26 +457,6 @@ Route::prefix('v1')->group(function () {
                 Route::post('trash/{supplier}', [SupplierController::class, 'trash']); // soft delete
                 Route::post('/restore/{id}', [SupplierController::class, 'restore']);
                 Route::delete('/{id}', [SupplierController::class, 'destroy']); // force delete
-            });
-
-            // Purchase Prices Routes
-            Route::prefix('purchase-prices')->group(function () {
-                Route::get('/', [PurchasePriceController::class, 'index']);
-                Route::post('/', [PurchasePriceController::class, 'store']);
-                Route::post('/bulk-import', [PurchasePriceController::class, 'bulkImport']);
-                Route::get('/summary-by-product', [PurchasePriceController::class, 'summaryByProduct']);
-                Route::get('/product-history/{productId}', [PurchasePriceController::class, 'productHistory']);
-                Route::get('/monthly-summary', [PurchasePriceController::class, 'monthlySummary']);
-                Route::get('/latest-prices', [PurchasePriceController::class, 'latestPrices']);
-
-                Route::prefix('{id}')->group(function () {
-                    Route::get('/', [PurchasePriceController::class, 'show']);
-                    Route::put('/', [PurchasePriceController::class, 'update']);
-                    Route::patch('/', [PurchasePriceController::class, 'update']);
-                    Route::delete('/', [PurchasePriceController::class, 'destroy']);
-                    Route::post('/restore', [PurchasePriceController::class, 'restore']);
-                    Route::delete('/force', [PurchasePriceController::class, 'forceDelete']);
-                });
             });
 
             // Purchase Return Routes (stock out of an approved PO)
@@ -560,15 +553,6 @@ Route::prefix('v1')->group(function () {
                 Route::get('/form/{customer}', [MoneyReceiptController::class, 'form']);
                 Route::get('/{mrNo}', [MoneyReceiptController::class, 'show']);
                 Route::delete('/{mrNo}', [MoneyReceiptController::class, 'destroy']);
-            });
-
-            // Sell Price
-            Route::apiResource('sell-prices', SellPriceController::class);
-            Route::prefix('sell-prices')->group(function () {
-                Route::get('product/{productId}', [SellPriceController::class, 'productPrices']);
-                Route::get('product/{productId}/current', [SellPriceController::class, 'currentPrice']);
-                Route::get('product/{productId}/calculate-discount', [SellPriceController::class, 'calculateDiscount']);
-                Route::put('{id}/restore', [SellPriceController::class, 'restore']);
             });
         });
     });

@@ -3,7 +3,7 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import { StoreForm } from "./StoreForm";
 import { StoreDetailView } from "./StoreDetailView";
-import { Store } from "@/services/storeService";
+import { Store, StoreSaveData } from "@/services/storeService";
 
 interface StoreModalProps {
   isOpen: boolean;
@@ -14,7 +14,7 @@ interface StoreModalProps {
   mode: 'view' | 'edit' | 'create';
   saving: boolean;
   onClose: () => void;
-  onSave: (storeData: { name: string, company_id?: number | null, address?: string, status?: number }) => void;
+  onSave: (storeData: StoreSaveData) => void;
   backendErrors?: Record<string, string>;
   formatDate: (dateString?: string) => string;
 }

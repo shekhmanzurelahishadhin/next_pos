@@ -12,6 +12,38 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { apiErrorMessage, blurOnWheel, Option, today } from "@/lib/options";
 import { ADJUSTMENT, BANK_TYPES, distributeLot, PAYMENT_TYPES, paymentTypeName, toNum } from "@/lib/payment";
 import { moneyReceiptService, MrForm, MrPayload } from "@/services/moneyReceiptService";
+import { CompanyRef, CustomerRef, NamedRef, NumberText } from "@/types/printView";
+
+interface ReceiptLine {
+  id: number;
+  sale_id: number;
+  order_no: string;
+  order_date: string;
+  memo_no: string | null;
+  bill_amount: NumberText;
+  receivable_amount: NumberText;
+  prev_received: NumberText;
+  prev_received_amount: NumberText;
+  amount: NumberText;
+  discount: NumberText;
+  tds: NumberText;
+  vds: NumberText;
+  due: NumberText;
+}
+
+interface ReceiptVoucher {
+  mr_no: string;
+  receipt_date: string;
+  received_type: string | number;
+  bank_title: string | null;
+  cheque_no: string | null;
+  cheque_date: string | null;
+  remarks: string | null;
+  company: CompanyRef | null;
+  customer: CustomerRef | null;
+  created_by: NamedRef | null;
+  lines: ReceiptLine[];
+}
 
 const inputClass =
   "h-9 w-full rounded-md border border-gray-300 bg-transparent px-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 disabled:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:disabled:bg-gray-800";
@@ -491,7 +523,7 @@ const voucherHeadCell = `${cell} text-left font-medium`;
 
 // MR voucher: shown after saving and from Manage Money Receipt
 export function MoneyReceiptVoucherModal({ mrNo, onClose }: { mrNo: string | null; onClose: () => void }) {
-  const [receipt, setReceipt] = useState<any>(null);
+  const [receipt, setReceipt] = useState<ReceiptVoucher | null>(null);
   const printArea = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -593,7 +625,7 @@ export function MoneyReceiptVoucherModal({ mrNo, onClose }: { mrNo: string | nul
               </tr>
             </thead>
             <tbody>
-              {receipt.lines.map((line: any, index: number) => (
+              {receipt.lines.map((line, index) => (
                 <tr key={line.id}>
                   <td className={cell}>{index + 1}</td>
                   <td className={cell}>{orderLabel(line.order_no)}</td>

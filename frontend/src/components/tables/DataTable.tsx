@@ -25,14 +25,23 @@ import { DataTableToolbar } from "./DataTableToolbar";
 import SkeletonLoader from "../ui/skeleton/SkeletonLoader";
 import { Filter } from "./Filter";
 
+// extra settings a column can have; the only place this is declared for the whole app
 declare module "@tanstack/react-table" {
+  // TValue must stay so this matches the library's own ColumnMeta
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   interface ColumnMeta<TData extends RowData, TValue> {
     filterVariant?: "text" | "select" | "searchSelect" | "none";
     // Rows next to each other with the same key share one merged cell
     mergeBy?: (row: TData) => string | number | null | undefined;
     widthClass?: string;
+    minWidth?: string;
+    maxWidth?: string;
+    placeholder?: string;
     filterOptions?: { value: string; label: string }[];
     align?: "left" | "right"; // "right" for money and quantity columns
+    exportable?: boolean;
+    exportHeader?: string;
+    exportValue?: (row: TData, index?: number) => string | number;
   }
 }
 
@@ -113,7 +122,17 @@ export function DataTable<TData, TValue>({
     onRowSelectionChange: setRowSelection,
     manualPagination: !!pagination,
     pageCount: pagination && total ? Math.ceil(total / pagination.pageSize) : undefined,
-    onPaginationChange: onPaginationChange as any,
+    // the table sends either the new page or a function that makes it from the old one
+    onPaginationChange: (updater) => {
+      if (!pagination || !onPaginationChange) {
+        return;
+      }
+      if (typeof updater === "function") {
+        onPaginationChange(updater(pagination));
+      } else {
+        onPaginationChange(updater);
+      }
+    },
 
     state: {
       sorting,

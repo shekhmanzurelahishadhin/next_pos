@@ -84,7 +84,7 @@ class MoneyReceiptService
         foreach ($sales as $sale) {
             // money received and goods returned both pay the invoice
             $paid = (float) ($receivedBySale[$sale->id] ?? 0) + (float) ($returnedBySale[$sale->id] ?? 0);
-            $due = round($sale->grand_total - $paid, 2);
+            $due = round($sale->grand_total_with_vat - $paid, 2);
 
             if ($due > 0) {
                 $lines[] = [
@@ -92,7 +92,7 @@ class MoneyReceiptService
                     'order_no'      => $sale->so_no,
                     'memo_no'       => $sale->memo_no,
                     'order_date'    => $sale->order_date->toDateString(),
-                    'bill_amount'   => (float) $sale->grand_total,
+                    'bill_amount'   => (float) $sale->grand_total_with_vat,
                     'prev_received' => round($paid, 2),
                     'due'           => $due,
                 ];

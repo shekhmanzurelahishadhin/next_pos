@@ -51,7 +51,58 @@ export interface SalePayload {
   due_limit_exceed_accept: string;
   received_type?: string;
   received_amount?: number | null;
+  overall_discount?: number;
+  vat_per?: number;
   items: { barcode: string; qty: number; sell_price: number }[];
+}
+
+type NumberText = number | string;
+
+// One saved line of a sale (GET /sales/sales/{id})
+export interface SaleViewDetail {
+  id: number;
+  barcode: string;
+  product_id: number;
+  product?: { name: string; part_number: string } | null;
+  unit?: string | null;
+  store_id: number;
+  store?: { name: string } | null;
+  location_id: number | null;
+  location?: { name: string } | null;
+  purchase_price: NumberText;
+  qty: NumberText;
+  sell_price: NumberText;
+  total_amount: NumberText;
+}
+
+// One saved sale with its lines (GET /sales/sales/{id})
+export interface SaleView {
+  id: number;
+  so_no: string;
+  order_date: string;
+  cash_due: string | null;
+  cash_due_name?: string | null;
+  memo_no?: string | null;
+  due_limit_exceed_accept?: string | null;
+  company_id: number;
+  company?: { name: string; address?: string | null } | null;
+  customer_id: number;
+  customer?: { name: string; phone?: string | null; address?: string | null; credit_limit?: NumberText | null } | null;
+  customer_due: number;
+  mobile_no?: string | null;
+  car_name?: string | null;
+  car_no?: string | null;
+  received_type?: string | null;
+  received_amount: NumberText;
+  grand_total: NumberText;
+  overall_discount: NumberText;
+  total_with_overall_discount: NumberText;
+  vat_per: NumberText;
+  vat_amount: NumberText;
+  grand_total_with_vat: NumberText;
+  status_name: string;
+  created_by?: { name: string } | null;
+  details: SaleViewDetail[];
 }
 
 // Sales Manage row: one sold barcode with its SO header
@@ -77,6 +128,10 @@ export interface SaleRow {
   total_amount: string;
   closing_stock: string;
   grand_total: string;
+  overall_discount: string;
+  vat_per: string;
+  vat_amount: string;
+  grand_total_with_vat: string;
   received_amount: string;
   due_amount: string;
   status: number;
@@ -109,7 +164,7 @@ class SaleService {
     return res.data.data as { data: SaleRow[]; total: number };
   }
 
-  async getSale(id: number) {
+  async getSale(id: number): Promise<SaleView> {
     const res = await api.get(`${BASE}/${id}`);
     return res.data.data;
   }

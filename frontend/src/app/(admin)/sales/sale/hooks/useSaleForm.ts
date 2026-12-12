@@ -25,6 +25,39 @@ export interface SaleHeader {
   due_limit: number | null;
   received_type: string;
   received_amount: string;
+  overall_discount: string;
+  vat_per: string;
+}
+
+// Totals below the grid, same formula as parts_bazar calculate()
+export interface SaleTotals {
+  grandTotal: number;               // sum of the grid
+  overallDiscount: number;          // 0 when the grid total is 0
+  totalWithOverallDiscount: number; // grand total - overall discount
+  vatPer: number;                   // 0 when the total after discount is 0
+  vatAmount: number;                // total after discount x VAT % / 100
+  grandTotalWithVat: number;        // the amount the customer pays
+}
+
+function round2(value: number) {
+  return Number(value.toFixed(2));
+}
+
+export function saleTotals(grandTotal: number, overallDiscountText: string, vatPerText: string): SaleTotals {
+  let overallDiscount = inputNumber(overallDiscountText);
+  if (grandTotal <= 0) {
+    overallDiscount = 0;
+  }
+  const totalWithOverallDiscount = round2(grandTotal - overallDiscount);
+
+  let vatPer = inputNumber(vatPerText);
+  if (totalWithOverallDiscount <= 0) {
+    vatPer = 0;
+  }
+  const vatAmount = round2((totalWithOverallDiscount * vatPer) / 100);
+  const grandTotalWithVat = round2(totalWithOverallDiscount + vatAmount);
+
+  return { grandTotal, overallDiscount, totalWithOverallDiscount, vatPer, vatAmount, grandTotalWithVat };
 }
 
 // The "Product Information" row above the grid
@@ -51,6 +84,8 @@ function emptyHeader(companyId: string): SaleHeader {
     due_limit: null,
     received_type: CASH, // parts_bazar keeps it fixed on Cash
     received_amount: "",
+    overall_discount: "",
+    vat_per: "",
   };
 }
 
@@ -82,6 +117,7 @@ export const useSaleForm = (editId: number | null) => {
     grandTotal += lineAmount(item);
   }
   grandTotal = Number(grandTotal.toFixed(2));
+  const totals = saleTotals(grandTotal, header.overall_discount, header.vat_per);
 
   // dropdown lists of the form
   useEffect(() => {
@@ -115,6 +151,14 @@ export const useSaleForm = (editId: number | null) => {
     if (Number(sale.received_amount) > 0) {
       receivedAmount = String(Number(sale.received_amount));
     }
+    let overallDiscount = "";
+    if (Number(sale.overall_discount) > 0) {
+      overallDiscount = String(Number(sale.overall_discount));
+    }
+    let vatPer = "";
+    if (Number(sale.vat_per) > 0) {
+      vatPer = String(Number(sale.vat_per));
+    }
 
     setHeader({
       order_date: String(sale.order_date).slice(0, 10),
@@ -131,6 +175,8 @@ export const useSaleForm = (editId: number | null) => {
       due_limit: Number(sale.customer ? sale.customer.credit_limit : 0),
       received_type: String(sale.received_type ?? CASH),
       received_amount: receivedAmount,
+      overall_discount: overallDiscount,
+      vat_per: vatPer,
     });
 
     const savedItems: SaleItem[] = [];
@@ -374,12 +420,24 @@ export const useSaleForm = (editId: number | null) => {
         return;
       }
     }
-    if (header.cash_due === DUE && header.due_limit_exceed_accept === "2" && (header.due_limit ?? 0) < grandTotal) {
+    if (header.cash_due === DUE && header.due_limit_exceed_accept === "2" && (header.due_limit ?? 0) < totals.grandTotalWithVat) {
       setError("Sorry! Due Limit Exceed!");
       return;
     }
     if (items.length === 0) {
       toast.error("Please add at least one Item!");
+      return;
+    }
+    if (inputNumber(header.overall_discount) < 0) {
+      toast.error("Overall discount can not be negative!");
+      return;
+    }
+    if (totals.overallDiscount > grandTotal) {
+      toast.error("Overall discount can not be greater than the total amount!");
+      return;
+    }
+    if (inputNumber(header.vat_per) < 0 || inputNumber(header.vat_per) > 100) {
+      toast.error("VAT (%) must be between 0 and 100!");
       return;
     }
 
@@ -403,6 +461,8 @@ export const useSaleForm = (editId: number | null) => {
       due_limit_exceed_accept: header.due_limit_exceed_accept,
       received_type: isCash ? header.received_type : undefined,
       received_amount: isCash ? inputNumber(header.received_amount) : null,
+      overall_discount: totals.overallDiscount,
+      vat_per: totals.vatPer,
       items: payloadItems,
     };
 
@@ -427,7 +487,7 @@ export const useSaleForm = (editId: number | null) => {
   }
 
   return {
-    options, companies, header, entry, items, error, saving, savedId, grandTotal, barcodeRef, qtyRef,
+    options, companies, header, entry, items, error, saving, savedId, grandTotal, totals, barcodeRef, qtyRef,
     setHeaderField, setEntryField, setSavedId, changeCashDue, changeDate, changeCustomerText, selectCustomer,
     canSearchCustomer, canSearchBarcode, changeBarcodeText, selectBarcode, changeEntryQty, resetEntry,
     addItem, changeItem, removeItem, cancelForm, saveSale,

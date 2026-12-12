@@ -7,7 +7,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { api } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { apiErrorMessage, apiFieldErrors } from "@/lib/options";
-import { lookupService, Lookup } from "@/services/lookupService";
+import { lookupService, Lookup, LookupSaveData } from "@/services/lookupService";
 
 export const useLookups = () => {
   const { confirm } = useAlert();
@@ -154,7 +154,7 @@ export const useLookups = () => {
     }
   }, [loadLookups]);
 
-  const handleSave = useCallback(async (lookupData: { name: string, status: string }) => {
+  const handleSave = useCallback(async (lookupData: LookupSaveData) => {
     try {
       setSaving(true);
       setBackendErrors({});

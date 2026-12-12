@@ -21,6 +21,13 @@ export interface PaginatedResponse<T> {
   total_pages?: number;
 }
 
+// what the SubCategory form sends on save
+export interface SubCategorySaveData {
+  name: string;
+  category_id?: number | null;
+  status?: number;
+}
+
 export interface SubCategoryFilters {
   search?: string;
   page?: number;
@@ -41,13 +48,13 @@ class SubCategoryService {
     return response.data.data;
   }
 
-  async createSubCategory(categoryData: { name: string, category_id: number }): Promise<SubCategory> {
-    const response = await api.post('/configure/sub-categories', categoryData);
+  async createSubCategory(data: SubCategorySaveData): Promise<SubCategory> {
+    const response = await api.post('/configure/sub-categories', data);
     return response.data.data;
   }
 
-  async updateSubCategory(id: number, categoryData: { name: string, category_id: number, status: string }): Promise<SubCategory> {
-    const response = await api.put(`/configure/sub-categories/${id}`, categoryData);
+  async updateSubCategory(id: number, data: SubCategorySaveData): Promise<SubCategory> {
+    const response = await api.put(`/configure/sub-categories/${id}`, data);
     return response.data.data;
   }
 

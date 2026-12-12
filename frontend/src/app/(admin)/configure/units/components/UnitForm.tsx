@@ -13,7 +13,7 @@ interface UnitFormData {
 }
 
 interface UnitFormProps {
-  status: { value: string; label: string }[];
+  status: { value: number; label: string }[];
   unit?: Unit | null;
   mode: 'create' | 'edit';
   saving: boolean;

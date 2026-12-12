@@ -3,7 +3,7 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import { LookupForm } from "./LookupForm";
 import { LookupDetailView } from "./LookupDetailView";
-import { Lookup } from "@/services/lookupService";
+import { Lookup, LookupSaveData } from "@/services/lookupService";
 
 interface LookupModalProps {
   isOpen: boolean;
@@ -14,7 +14,7 @@ interface LookupModalProps {
   mode: 'view' | 'edit' | 'create';
   saving: boolean;
   onClose: () => void;
-  onSave: (categoryData: { name: string }) => void;
+  onSave: (categoryData: LookupSaveData) => void;
   backendErrors?: Record<string, string>;
   formatDate: (dateString?: string) => string;
 }

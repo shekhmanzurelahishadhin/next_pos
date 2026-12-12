@@ -40,9 +40,12 @@ class AutoJournalService
         $date = $sale->order_date->toDateString();
         $grandTotal = (float) $sale->grand_total;
 
-        // Dr Accounts Receivable, Cr Sales
+        // like parts_bazar SellItems approve:
+        // Dr Accounts Receivable (with VAT), Dr Discount On Sales, Cr VAT On Sales, Cr Sales (items total)
         $this->postVoucher(VoucherType::JOURNAL, $date, $sale->company_id, $narration, JournalEntry::SALES, $sale->id, $sale->so_no, [
-            [ChartOfAc::ACCOUNT_RECEIVABLE, JournalEntry::DEBIT, $grandTotal],
+            [ChartOfAc::ACCOUNT_RECEIVABLE, JournalEntry::DEBIT, (float) $sale->grand_total_with_vat],
+            [ChartOfAc::DISCOUNT_ON_SALES, JournalEntry::DEBIT, (float) $sale->overall_discount],
+            [ChartOfAc::VAT_ON_SALES, JournalEntry::CREDIT, (float) $sale->vat_amount],
             [ChartOfAc::SALES, JournalEntry::CREDIT, $grandTotal],
         ]);
 

@@ -4,20 +4,6 @@ import ActionButtons from "@/components/ui/button/ActionButton";
 import { FiEye, FiEdit, FiTrash } from "@/icons/index";
 import { Permission } from "@/services/permissionService";
 
-declare module '@tanstack/react-table' {
-  interface ColumnMeta<TData, TValue> {
-    filterVariant?: 'text' | 'select' | 'searchSelect' | 'none';
-    filterOptions?: { value: string; label: string }[];
-    exportable?: boolean;
-    exportHeader?: string;
-    placeholder?: string;
-    exportValue?: (row: TData, index?: number) => string | number;
-    widthClass?: string;
-    minWidth?: string;
-    maxWidth?: string;
-  }
-}
-
 interface UsePermissionColumnsProps {
   hasPermission: (permission: string) => boolean;
   onView: (permission: Permission) => void;

@@ -3,7 +3,7 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import { CompanyForm } from "./CompanyForm";
 import { CompanyDetailView } from "./CompanyDetailView";
-import { Company } from "@/services/companyService";
+import { Company, CompanySaveDataOrFile } from "@/services/companyService";
 
 interface CompanyModalProps {
   isOpen: boolean;
@@ -12,7 +12,7 @@ interface CompanyModalProps {
   mode: 'view' | 'edit' | 'create';
   saving: boolean;
   onClose: () => void;
-  onSave: (companyData: { name: string }) => void;
+  onSave: (companyData: CompanySaveDataOrFile) => void;
   backendErrors?: Record<string, string>;
   formatDate: (dateString?: string) => string;
 }

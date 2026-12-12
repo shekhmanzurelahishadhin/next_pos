@@ -6,18 +6,6 @@ import ActionButtons from "@/components/ui/button/ActionButton";
 import { FiEye, FiEdit, FiTrash, FiShield, FiKey } from "@/icons/index";
 import { Role } from "@/services/roleService";
 
-declare module '@tanstack/react-table' {
-  interface ColumnMeta<TData, TValue> {
-    filterVariant?: 'text' | 'select' | 'searchSelect' | 'none';
-    filterOptions?: { value: string; label: string }[];
-    exportable?: boolean;
-    exportHeader?: string;
-    placeholder?: string;
-    exportValue?: (row: TData, index?: number) => string | number;
-    widthClass?: string;
-  }
-}
-
 interface UseRoleColumnsProps {
   hasPermission: (permission: string) => boolean;
   onView: (role: Role) => void;

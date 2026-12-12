@@ -6,7 +6,7 @@ import { useModal } from "@/hooks/useModal";
 import { useDebounce } from "@/hooks/useDebounce";
 import { formatDate } from "@/lib/format";
 import { apiErrorMessage, apiFieldErrors } from "@/lib/options";
-import { supplierService, Supplier } from "@/services/supplierService";
+import { supplierService, Supplier, SupplierSaveDataOrFile } from "@/services/supplierService";
 import { lookupService } from "@/services/lookupService";
 
 type IdOption = { value: number; label: string };
@@ -139,17 +139,7 @@ export const useSuppliers = () => {
     }
   }, [loadSuppliers]);
 
-  const handleSave = useCallback(async (supplierData: {
-    name: string,
-    code: string,
-    phone: string,
-    address: string,
-    opening_balance_type: number,
-    opening_balance: number,
-    timezone: string,
-    email: string,
-    status: string
-  }) => {
+  const handleSave = useCallback(async (supplierData: SupplierSaveDataOrFile) => {
     try {
       setSaving(true);
       setBackendErrors({});

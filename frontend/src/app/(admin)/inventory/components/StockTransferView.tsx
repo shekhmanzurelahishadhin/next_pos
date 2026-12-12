@@ -7,6 +7,31 @@ import Button from "@/components/ui/button/Button";
 import { printHtml } from "@/lib/print";
 import { formatDate } from "@/lib/format";
 import { stockTransferService } from "@/services/stockTransferService";
+import { CompanyRef, NamedRef, NumberText, ProductRef } from "@/types/printView";
+
+interface TransferLine {
+  id: number;
+  barcode: string;
+  new_barcode: string | null;
+  stock_qty: NumberText;
+  transfer_qty: NumberText;
+  product: ProductRef | null;
+  from_store: NamedRef | null;
+  from_location: NamedRef | null;
+  to_store: NamedRef | null;
+  to_location: NamedRef | null;
+}
+
+interface TransferEntry {
+  transfer_no: string;
+  transfer_date: string;
+  status: number;
+  remarks: string | null;
+  company: CompanyRef | null;
+  created_by: NamedRef | null;
+  approved_by: NamedRef | null;
+  details: TransferLine[];
+}
 
 const PRINT_STYLE = `
   body { font-family: Arial, sans-serif; font-size: 12px; color: #111; margin: 24px; }
@@ -24,7 +49,7 @@ const PRINT_STYLE = `
 const cell = "border border-gray-200 px-2 py-1 dark:border-gray-700";
 
 export function StockTransferViewModal({ transferId, onClose }: { transferId: number | null; onClose: () => void }) {
-  const [transfer, setTransfer] = useState<any>(null);
+  const [transfer, setTransfer] = useState<TransferEntry | null>(null);
   const printArea = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -100,7 +125,7 @@ export function StockTransferViewModal({ transferId, onClose }: { transferId: nu
               </tr>
             </thead>
             <tbody>
-              {transfer.details.map((detail: any, index: number) => (
+              {transfer.details.map((detail, index) => (
                 <tr key={detail.id}>
                   <td className={cell}>{index + 1}</td>
                   <td className={cell}>{detail.from_store?.name}</td>

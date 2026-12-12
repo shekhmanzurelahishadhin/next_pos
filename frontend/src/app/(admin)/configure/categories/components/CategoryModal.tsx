@@ -3,7 +3,7 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import { CategoryForm } from "./CategoryForm";
 import { CategoryDetailView } from "./CategoryDetailView";
-import { Category } from "@/services/categoryService";
+import { Category, CategorySaveData } from "@/services/categoryService";
 
 interface CategoryModalProps {
   isOpen: boolean;
@@ -12,7 +12,7 @@ interface CategoryModalProps {
   mode: 'view' | 'edit' | 'create';
   saving: boolean;
   onClose: () => void;
-  onSave: (categoryData: { name: string }) => void;
+  onSave: (categoryData: CategorySaveData) => void;
   backendErrors?: Record<string, string>;
   formatDate: (dateString?: string) => string;
 }

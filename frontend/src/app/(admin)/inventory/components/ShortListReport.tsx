@@ -7,6 +7,25 @@ import Button from "@/components/ui/button/Button";
 import { printHtml } from "@/lib/print";
 import { formatDate, formatMoney } from "@/lib/format";
 import { shortListOrderService } from "@/services/shortListOrderService";
+import { CompanyRef, NamedRef, NumberText, ProductRef } from "@/types/printView";
+
+interface ShortListLine {
+  id: number;
+  code: string | null;
+  order_qty: NumberText;
+  stock_qty: NumberText;
+  purchase_price: NumberText;
+  product: ProductRef | null;
+  store: NamedRef | null;
+}
+
+interface ShortList {
+  max_sl_no: number;
+  created_at: string;
+  created_by: string | null;
+  company: CompanyRef | null;
+  lines: ShortListLine[];
+}
 
 const PRINT_STYLE = `
   body { font-family: Arial, sans-serif; font-size: 12px; color: #111; margin: 24px; }
@@ -24,7 +43,7 @@ const PRINT_STYLE = `
 const cell = "border border-gray-200 px-2 py-1 dark:border-gray-700";
 
 export function ShortListReportModal({ maxSlNo, onClose }: { maxSlNo: number | null; onClose: () => void }) {
-  const [shortList, setShortList] = useState<any>(null);
+  const [shortList, setShortList] = useState<ShortList | null>(null);
   const printArea = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -97,7 +116,7 @@ export function ShortListReportModal({ maxSlNo, onClose }: { maxSlNo: number | n
               </tr>
             </thead>
             <tbody>
-              {shortList.lines.map((line: any, index: number) => (
+              {shortList.lines.map((line, index) => (
                 <tr key={line.id}>
                   <td className={cell}>{index + 1}</td>
                   <td className={cell}>{line.store?.name}</td>

@@ -787,6 +787,21 @@ class ModuleMenuPermissionSeeder extends Seeder
                 ]
             );
         }
+        // Assemble / Disassemble (one menu, the sidebar has a page for each type)
+        $assemblyMenu = Menu::updateOrCreate(
+            ['name' => 'Assemble / Disassemble', 'module_id' => $inventoryModule->id],
+            ['slug' => 'product-assembly']
+        );
+        foreach (['create', 'view', 'edit', 'delete', 'approve', 'reverse'] as $action) {
+            Permission::updateOrCreate(
+                ['name' => "product-assembly.{$action}", 'guard_name' => 'web'],
+                [
+                    'module_id'   => $inventoryModule->id,
+                    'menu_id'     => $assemblyMenu->id,
+                    'sub_menu_id' => null,
+                ]
+            );
+        }
         // Audit Name Setup and Inventory Audit
         foreach (['Audit Name Setup' => 'audit-name', 'Inventory Audit' => 'inventory-audit'] as $menuName => $slug) {
             $auditMenu = Menu::updateOrCreate(
@@ -810,6 +825,7 @@ class ModuleMenuPermissionSeeder extends Seeder
             'Stock Amount Report' => 'stock-amount-report',
             'Alert Quantity Report' => 'alert-qty-report',
             'Out Of Stock Report' => 'out-of-stock-report',
+            'Assemble / Disassemble Report' => 'assemble-report',
         ];
         foreach ($reports as $menuName => $slug) {
             $reportMenu = Menu::updateOrCreate(

@@ -35,6 +35,27 @@ export interface PaginatedResponse<T> {
     total_pages?: number;
 }
 
+// what the Customer form sends on save
+export interface CustomerSaveData {
+  name: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  opening_balance_type?: number;
+  opening_balance?: number;
+  customer_type_id?: number | null;
+  store_id?: number | null;
+  credit_limit?: number | null;
+  car_name?: string;
+  car_no?: string;
+  fax?: string;
+  website?: string;
+  status?: number;
+}
+
+// the form sends FormData when a file is attached
+export type CustomerSaveDataOrFile = CustomerSaveData | FormData;
+
 export interface CustomerFilters {
     page?: number;
     per_page?: number;
@@ -58,13 +79,13 @@ class CustomerService {
         return response.data.data;
     }
 
-    async createCustomer(customerData: { name: string, code: string, email: string, phone: string, address: string, opening_balance_type: number, opening_balance: number }): Promise<Customer> {
-        const response = await api.post('/sales/customers', customerData);
+    async createCustomer(data: CustomerSaveDataOrFile): Promise<Customer> {
+        const response = await api.post('/sales/customers', data);
         return response.data.data;
     }
 
-    async updateCustomer(id: number, customerData: { name: string, code: string, email: string, phone: string, address: string, opening_balance_type: number, opening_balance: number, status: string }): Promise<Customer> {
-        const response = await api.put(`/sales/customers/${id}`, customerData);
+    async updateCustomer(id: number, data: CustomerSaveDataOrFile): Promise<Customer> {
+        const response = await api.put(`/sales/customers/${id}`, data);
         return response.data.data;
     }
 

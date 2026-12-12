@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import { printHtml } from "@/lib/print";
 import { formatDate, formatMoney } from "@/lib/format";
-import { saleService } from "@/services/saleService";
+import { saleService, SaleView } from "@/services/saleService";
 
 interface SaleInvoiceProps {
   saleId: number | null;
@@ -30,7 +30,7 @@ const cell = "border border-gray-200 px-2 py-1 dark:border-gray-700";
 
 // parts_bazar soReport: invoice with total, received and due
 export function SaleInvoice({ saleId, onClose }: SaleInvoiceProps) {
-  const [sale, setSale] = useState<any>(null);
+  const [sale, setSale] = useState<SaleView | null>(null);
   const printArea = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,14 +51,22 @@ export function SaleInvoice({ saleId, onClose }: SaleInvoiceProps) {
   }
 
   let total = 0;
+  let overallDiscount = 0;
+  let vatPer = 0;
+  let vatAmount = 0;
+  let payable = 0;
   let received = 0;
   let due = 0;
   let contactNumber = "-";
   let carText = "-";
   if (sale) {
     total = Number(sale.grand_total);
+    overallDiscount = Number(sale.overall_discount);
+    vatPer = Number(sale.vat_per);
+    vatAmount = Number(sale.vat_amount);
+    payable = Number(sale.grand_total_with_vat);
     received = Number(sale.received_amount);
-    due = total - received;
+    due = payable - received;
     if (due < 0) {
       due = 0;
     }
@@ -136,7 +144,7 @@ export function SaleInvoice({ saleId, onClose }: SaleInvoiceProps) {
               </tr>
             </thead>
             <tbody>
-              {sale.details.map((detail: any, index: number) => (
+              {sale.details.map((detail, index) => (
                 <tr key={detail.id}>
                   <td className={cell}>{index + 1}</td>
                   <td className={cell}>{detail.product?.name} ({detail.barcode})</td>
@@ -149,6 +157,24 @@ export function SaleInvoice({ saleId, onClose }: SaleInvoiceProps) {
                 <td colSpan={4} className={`${cell} text-right font-semibold`}>Total :</td>
                 <td className={`${cell} text-right font-semibold`}>{formatMoney(total)}</td>
               </tr>
+              {overallDiscount > 0 && (
+                <tr>
+                  <td colSpan={4} className={`${cell} text-right font-semibold`}>Overall Discount :</td>
+                  <td className={`${cell} text-right font-semibold`}>{formatMoney(overallDiscount)}</td>
+                </tr>
+              )}
+              {vatAmount > 0 && (
+                <tr>
+                  <td colSpan={4} className={`${cell} text-right font-semibold`}>VAT ({vatPer}%) :</td>
+                  <td className={`${cell} text-right font-semibold`}>{formatMoney(vatAmount)}</td>
+                </tr>
+              )}
+              {(overallDiscount > 0 || vatAmount > 0) && (
+                <tr>
+                  <td colSpan={4} className={`${cell} text-right font-semibold`}>Grand Total :</td>
+                  <td className={`${cell} text-right font-semibold`}>{formatMoney(payable)}</td>
+                </tr>
+              )}
               <tr>
                 <td colSpan={4} className={`${cell} text-right font-semibold`}>Received :</td>
                 <td className={`${cell} text-right font-semibold`}>{formatMoney(received)}</td>

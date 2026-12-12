@@ -4,33 +4,23 @@ import { useState } from "react";
 import { Column } from "@tanstack/react-table";
 import Select from "react-select";
 
-interface FilterProps {
-  column: Column<any, unknown>;
+interface FilterProps<TData> {
+  column: Column<TData, unknown>;
   options?: { value: string; label: string }[];
   onFilterChange?: (columnId: string, value: string) => void; // only stores the value, DataTable applies it
   onApply?: () => void; // Enter in a text filter applies at once
 }
 
-export function Filter({ column, options, onFilterChange, onApply }: FilterProps) {
+export function Filter<TData>({ column, options, onFilterChange, onApply }: FilterProps<TData>) {
   const [value, setValue] = useState("");
   const { filterVariant } = column.columnDef.meta ?? {};
   const filterOptions = options || column.columnDef.meta?.filterOptions;
 
-    // Get column header text for placeholder
-  const getColumnHeaderText = () => {
-    const header = column.columnDef.header;
-    if (typeof header === "string") {
-      return header;
-    }
-    if (typeof header === "function") {
-      // Try to extract text from header function result
-      return "Filter";
-    }
-    return "Filter";
-  };
-
-  // Get placeholder from meta or use header text
-  const placeholder = column.columnDef.meta?.placeholder || `Search ${getColumnHeaderText()}`;
+  // a column can set its own placeholder in meta
+  let placeholder = "Search…";
+  if (column.columnDef.meta && column.columnDef.meta.placeholder) {
+    placeholder = column.columnDef.meta.placeholder;
+  }
 
 
   const handleChange = (newValue: string) => {
@@ -109,7 +99,7 @@ export function Filter({ column, options, onFilterChange, onApply }: FilterProps
       value={value}
       onChange={(e) => handleChange(e.target.value)}
       onKeyDown={(e) => e.key === "Enter" && onApply?.()}
-      placeholder="Search…"
+      placeholder={placeholder}
       className="w-full min-w-[70px] text-xs h-7 rounded-md border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-900 focus:border-brand-300 dark:focus:border-brand-800 border-stroke px-2 text-gray-700 placeholder-gray-400 focus:outline-none dark:border-strokedark dark:bg-boxdark dark:text-gray-300 dark:placeholder-gray-500"
     />
   );

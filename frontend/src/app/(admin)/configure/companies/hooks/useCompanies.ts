@@ -6,7 +6,7 @@ import { useModal } from "@/hooks/useModal";
 import { useDebounce } from "@/hooks/useDebounce";
 import { formatDate } from "@/lib/format";
 import { apiErrorMessage, apiFieldErrors } from "@/lib/options";
-import { companyService, Company } from "@/services/companyService";
+import { companyService, Company, CompanySaveDataOrFile } from "@/services/companyService";
 import { lookupService } from "@/services/lookupService";
 
 export const useCompanies = () => {
@@ -133,17 +133,7 @@ export const useCompanies = () => {
     }
   }, [loadCompanies]);
 
-  const handleSave = useCallback(async (companyData: {
-    name: string,
-    code: string,
-    phone: string,
-    address: string,
-    logo: string,
-    default_currency: string,
-    timezone: string,
-    email: string,
-    status: string
-  }) => {
+  const handleSave = useCallback(async (companyData: CompanySaveDataOrFile) => {
     try {
       setSaving(true);
       setBackendErrors({});

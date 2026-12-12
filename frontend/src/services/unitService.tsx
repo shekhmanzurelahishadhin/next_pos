@@ -20,6 +20,13 @@ export interface PaginatedResponse<T> {
   total_pages?: number;
 }
 
+// what the Unit form sends on save
+export interface UnitSaveData {
+  name: string;
+  code: string;
+  status?: number;
+}
+
 export interface UnitFilters {
   search?: string;
   page?: number;
@@ -40,13 +47,13 @@ class UnitService {
     return response.data.data;
   }
 
-  async createUnit(unitData: { name: string, code: string }): Promise<Unit> {
-    const response = await api.post('/configure/units', unitData);
+  async createUnit(data: UnitSaveData): Promise<Unit> {
+    const response = await api.post('/configure/units', data);
     return response.data.data;
   }
 
-  async updateUnit(id: number, unitData: { name: string, code: string, status: string }): Promise<Unit> {
-    const response = await api.put(`/configure/units/${id}`, unitData);
+  async updateUnit(id: number, data: UnitSaveData): Promise<Unit> {
+    const response = await api.put(`/configure/units/${id}`, data);
     return response.data.data;
   }
 

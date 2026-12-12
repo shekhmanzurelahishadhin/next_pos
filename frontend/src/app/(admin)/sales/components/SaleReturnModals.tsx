@@ -10,6 +10,29 @@ import { printHtml } from "@/lib/print";
 import { formatDate, formatMoney } from "@/lib/format";
 import { apiErrorMessage, blurOnWheel, today } from "@/lib/options";
 import { saleReturnService, SaleReturnForm, SaleReturnPayload } from "@/services/saleReturnService";
+import { CompanyRef, CustomerRef, NamedRef, NumberText, ProductRef } from "@/types/printView";
+
+interface ReturnLine {
+  id: number;
+  barcode: string | null;
+  return_qty: NumberText;
+  total_price: NumberText;
+  product: ProductRef | null;
+  location: NamedRef | null;
+  sale_detail: { qty: NumberText; unit: string | null } | null;
+}
+
+interface ReturnChalan {
+  return_no: string;
+  return_date: string;
+  total_amount: NumberText;
+  refund_amount: NumberText;
+  company: CompanyRef | null;
+  customer: CustomerRef | null;
+  sale: { so_no: string } | null;
+  created_by: NamedRef | null;
+  details: ReturnLine[];
+}
 
 const inputClass =
   "h-9 w-full rounded-md border border-gray-300 bg-transparent px-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
@@ -253,7 +276,7 @@ const cell = "border border-gray-200 px-2 py-1 dark:border-gray-700";
 
 // "SALES RETURN" chalan: shown after saving and from Sales Return Manage
 export function SaleReturnChalanModal({ returnId, onClose }: { returnId: number | null; onClose: () => void }) {
-  const [saleReturn, setSaleReturn] = useState<any>(null);
+  const [saleReturn, setSaleReturn] = useState<ReturnChalan | null>(null);
   const printArea = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -327,7 +350,7 @@ export function SaleReturnChalanModal({ returnId, onClose }: { returnId: number 
               </tr>
             </thead>
             <tbody>
-              {saleReturn.details.map((detail: any, index: number) => {
+              {saleReturn.details.map((detail, index) => {
                 const soldQty = detail.sale_detail ? Number(detail.sale_detail.qty) : 0;
                 const unit = detail.sale_detail?.unit ?? "";
                 return (

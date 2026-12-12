@@ -16,6 +16,30 @@ class InventoryReportController extends Controller
         $this->middleware('permission:alert-qty-report.view')->only('alertQty');
         $this->middleware('permission:out-of-stock-report.view')->only('outOfStock');
         $this->middleware('permission:product-report.view')->only('productReport');
+        $this->middleware('permission:assemble-report.view')->only('assembly');
+    }
+
+    public function assembly(Request $request)
+    {
+        $filters = $request->validate(
+            [
+                'start_date' => 'required|date',
+                'end_date' => 'required|date|after_or_equal:start_date',
+                'company_id' => 'nullable|integer',
+                'type' => 'nullable|in:1,2',
+                'status' => 'nullable|in:0,1,2',
+                'store_id' => 'nullable|integer',
+                'product_id' => 'nullable|integer',
+                'barcode' => 'nullable|string|max:255',
+            ],
+            [
+                'start_date.required' => 'Please select date range!',
+                'end_date.required' => 'Please select date range!',
+                'end_date.after_or_equal' => 'Date To can not be before Date From.',
+            ]
+        );
+
+        return ApiResponse::success($this->service->assembly($filters), 'Assemble report retrieve successfully');
     }
 
     public function stockQty(Request $request)

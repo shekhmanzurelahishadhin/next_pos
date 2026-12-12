@@ -6,18 +6,6 @@ import { formatMoney } from "@/lib/format";
 import { FiEye, FiEdit, FiTrash, FiRefreshCw } from "@/icons/index";
 import { Customer } from "@/services/customerService";
 
-declare module '@tanstack/react-table' {
-  interface ColumnMeta<TData, TValue> {
-    filterVariant?: 'text' | 'select' | 'searchSelect' | 'none';
-    filterOptions?: { value: string; label: string }[];
-    exportable?: boolean;
-    exportHeader?: string;
-    placeholder?: string;
-    exportValue?: (row: TData, index?: number) => string | number;
-    widthClass?: string;
-  }
-}
-
 interface UseCustomerColumnsProps {
   hasPermission: (permission: string) => boolean;
   onView: (customer: Customer) => void;

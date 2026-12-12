@@ -1,11 +1,10 @@
 "use client";
 import React from "react";
 import { IconType } from "react-icons";
-import * as Icons from "@/icons/index";
 
-interface ActionButton {
+interface ActionButton<TRow> {
   icon: IconType;
-  onClick: (row: any) => void;
+  onClick: (row: TRow) => void;
   variant?: 
     | "primary"
     | "secondary"
@@ -16,16 +15,16 @@ interface ActionButton {
     | "ghost"
     | "outline";
   size?: "sm" | "md" | "lg";
-  show?: (row: any) => boolean;
+  show?: (row: TRow) => boolean;
   tooltip?: string;
 }
 
-interface Props {
-  row: any;
-  buttons: ActionButton[];
+interface Props<TRow> {
+  row: TRow;
+  buttons: ActionButton<TRow>[];
 }
 
-const ActionButtons: React.FC<Props> = ({ row, buttons }) => {
+function ActionButtons<TRow>({ row, buttons }: Props<TRow>) {
   const variantColors: Record<string, string> = {
     primary: "text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400",
     secondary: "text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400",
@@ -72,6 +71,6 @@ const ActionButtons: React.FC<Props> = ({ row, buttons }) => {
       })}
     </div>
   );
-};
+}
 
 export default ActionButtons;

@@ -6,20 +6,6 @@ import { User } from "@/services/userService";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 
-declare module '@tanstack/react-table' {
-  interface ColumnMeta<TData, TValue> {
-    filterVariant?: 'text' | 'select' | 'searchSelect' | 'none';
-    filterOptions?: { value: string; label: string }[];
-    exportable?: boolean;
-    exportHeader?: string;
-    placeholder?: string;
-    exportValue?: (row: TData, index?: number) => string | number;
-    widthClass?: string;
-    minWidth?: string;
-    maxWidth?: string;
-  }
-}
-
 interface UseUserColumnsProps {
   hasPermission: (permission: string) => boolean;
   onView: (user: User) => void;

@@ -2,17 +2,17 @@ import React from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { TableCell, TableRow } from '../table'
 
-interface SkeletonLoaderProps {
-  columns: ColumnDef<any, any>[]
+interface SkeletonLoaderProps<TData, TValue> {
+  columns: ColumnDef<TData, TValue>[]
   rowCount?: number
   widthClasses: string[] // Add this prop
 }
 
-export default function SkeletonLoader({ 
+export default function SkeletonLoader<TData, TValue>({ 
   columns, 
   rowCount = 5, 
   widthClasses = [] 
-}: SkeletonLoaderProps) {
+}: SkeletonLoaderProps<TData, TValue>) {
   return (
     <>
       {Array.from({ length: rowCount }).map((_, rowIndex) => (

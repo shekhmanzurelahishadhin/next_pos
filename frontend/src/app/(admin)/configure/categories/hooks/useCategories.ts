@@ -6,7 +6,7 @@ import { useModal } from "@/hooks/useModal";
 import { useDebounce } from "@/hooks/useDebounce";
 import { formatDate } from "@/lib/format";
 import { apiErrorMessage, apiFieldErrors } from "@/lib/options";
-import { categoryService, Category } from "@/services/categoryService";
+import { categoryService, Category, CategorySaveData } from "@/services/categoryService";
 import { lookupService } from "@/services/lookupService";
 
 export const useCategories = () => {
@@ -133,7 +133,7 @@ export const useCategories = () => {
     }
   }, [loadCategories]);
 
-  const handleSave = useCallback(async (categoryData: { name: string, status: string }) => {
+  const handleSave = useCallback(async (categoryData: CategorySaveData) => {
     try {
       setSaving(true);
       setBackendErrors({});

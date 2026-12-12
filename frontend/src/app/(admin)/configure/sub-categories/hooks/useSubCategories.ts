@@ -7,7 +7,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { api } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { apiErrorMessage, apiFieldErrors } from "@/lib/options";
-import { subCategoryService, SubCategory } from "@/services/subCategoryService";
+import { subCategoryService, SubCategory, SubCategorySaveData } from "@/services/subCategoryService";
 import { lookupService } from "@/services/lookupService";
 
 type IdOption = { value: number; label: string };
@@ -163,7 +163,7 @@ export const useSubCategories = () => {
     }
   }, [loadSubCategories]);
 
-  const handleSave = useCallback(async (subCategoryData: { name: string }) => {
+  const handleSave = useCallback(async (subCategoryData: SubCategorySaveData) => {
     try {
       setSaving(true);
       setBackendErrors({});

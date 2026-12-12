@@ -101,7 +101,7 @@ class PurchasePrice extends Model
             $q->where('po_no', 'like', "%{$search}%")
                 ->orWhereHas('product', function($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
-                        ->orWhere('sku', 'like', "%{$search}%");
+                        ->orWhere('part_number', 'like', "%{$search}%");
                 });
         });
     }

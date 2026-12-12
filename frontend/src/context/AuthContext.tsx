@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(response?.data?.user || null);
       setRoles(response?.data?.roles || []);
       setPermissions(response?.data?.permissions || []);
-    } catch (error) {
+    } catch {
       // Token invalid/expired → clear local storage
       localStorage.removeItem('auth_token');
       localStorage.removeItem('user_data');
@@ -79,8 +79,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPermissions(userPermissions || []);
 
       return { success: true };
-    } catch (error: any) {
-      const message = error.response?.data?.message || 'Login failed';
+    } catch (error) {
+      const failure = error as { response?: { data?: { message?: string } } };
+      const message = failure.response?.data?.message || 'Login failed';
       return { success: false, message };
     }
   };
@@ -98,8 +99,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPermissions(userPermissions || []);
 
       return { success: true };
-    } catch (error: any) {
-      const message = error.response?.data?.message || 'Registration failed';
+    } catch (error) {
+      const failure = error as { response?: { data?: { message?: string } } };
+      const message = failure.response?.data?.message || 'Registration failed';
       return { success: false, message };
     }
   };

@@ -32,7 +32,7 @@ class SalesReportService
                 'sales.id as sale_id',
                 'sales.so_no',
                 'sales.order_date',
-                'sales.grand_total',
+                'sales.grand_total_with_vat as grand_total', // the bill: after overall discount, with VAT
                 'customers.name as customer_name',
                 'products.name as product_name',
                 'products.part_number',
@@ -126,7 +126,7 @@ class SalesReportService
                 'sales.id',
                 'sales.so_no',
                 'sales.order_date',
-                'sales.grand_total',
+                'sales.grand_total_with_vat as grand_total', // the bill: after overall discount, with VAT
                 'customers.name as customer_name',
                 'customer_types.name as customer_type',
                 'companies.name as company_name'
@@ -151,10 +151,10 @@ class SalesReportService
         // paid: 1 = the full bill is received, 0 = some amount is still due
         $paid = $filters['paid'] ?? null;
         if ($paid === 1) {
-            $query->whereRaw('COALESCE(received.received_amount, 0) >= sales.grand_total');
+            $query->whereRaw('COALESCE(received.received_amount, 0) >= sales.grand_total_with_vat');
         }
         if ($paid === 0) {
-            $query->whereRaw('COALESCE(received.received_amount, 0) < sales.grand_total');
+            $query->whereRaw('COALESCE(received.received_amount, 0) < sales.grand_total_with_vat');
         }
 
         $records = $query->orderBy('sales.order_date')->orderBy('sales.id')->get();
@@ -460,7 +460,7 @@ class SalesReportService
             ->where('status', Sale::APPROVED)
             ->where('order_date', '<=', $endDate)
             ->select('customer_id')
-            ->selectRaw('SUM(grand_total) AS amount')
+            ->selectRaw('SUM(grand_total_with_vat) AS amount')
             ->groupBy('customer_id');
 
         // total money received from each customer;
@@ -615,8 +615,8 @@ class SalesReportService
             ->where('status', Sale::APPROVED)
             ->where('order_date', '<=', $endDate)
             ->select('customer_id')
-            ->selectRaw('SUM(IF(order_date < ?, grand_total, 0)) AS before_start', [$startDate])
-            ->selectRaw('SUM(IF(order_date < ?, 0, grand_total)) AS in_range', [$startDate])
+            ->selectRaw('SUM(IF(order_date < ?, grand_total_with_vat, 0)) AS before_start', [$startDate])
+            ->selectRaw('SUM(IF(order_date < ?, 0, grand_total_with_vat)) AS in_range', [$startDate])
             ->groupBy('customer_id');
 
         // money received from each customer;
@@ -842,7 +842,7 @@ class SalesReportService
                 'sort' => 1,
                 'type' => 'Sale',
                 'head' => $head,
-                'debit' => (float) $sale->grand_total,
+                'debit' => (float) $sale->grand_total_with_vat,
                 'credit' => 0,
             ];
         }
@@ -963,7 +963,7 @@ class SalesReportService
             ->where('sales.status', Sale::APPROVED)
             ->where('sales.order_date', '<=', $endDate)
             ->whereIn('sales.customer_id', $customerIds)
-            ->whereRaw('COALESCE(paid.amount, 0) + COALESCE(returned.amount, 0) < sales.grand_total')
+            ->whereRaw('COALESCE(paid.amount, 0) + COALESCE(returned.amount, 0) < sales.grand_total_with_vat')
             ->select('sales.customer_id', 'sales.order_date')
             ->get();
 

@@ -7,6 +7,9 @@ import { useState} from "react";
 import { toast } from "react-toastify";
 
 
+// one cell of an exported file
+type ExportCell = string | number;
+
 interface DataTableToolbarProps<TData> {
   table: Table<TData>;
   searchKey?: string;
@@ -31,19 +34,19 @@ export function DataTableToolbar<TData>({
     const visibleColumns = table
       .getAllColumns()
       .filter((col) => {
-        const meta = col.columnDef.meta as any;
+        const meta = col.columnDef.meta;
         return col.getIsVisible() && (meta?.exportable !== false);
       });
 
     const headers = visibleColumns.map((col) => {
-      const meta = col.columnDef.meta as any;
+      const meta = col.columnDef.meta;
       return meta?.exportHeader || 
              (typeof col.columnDef.header === 'string' ? col.columnDef.header : col.id);
     });
 
     const data = dataToExport.map((row, rowIndex) =>
       visibleColumns.map((col) => {
-        const meta = col.columnDef.meta as any;
+        const meta = col.columnDef.meta;
         
         // Use exportValue function if provided
          if (meta?.exportValue) {
@@ -51,7 +54,7 @@ export function DataTableToolbar<TData>({
         }
         
         // Fallback to raw value
-        const value = (row as any)[col.id];
+        const value = (row as Record<string, unknown>)[col.id];
         
         // Handle React elements
         if (value && typeof value === 'object' && 'props' in value) {
@@ -64,7 +67,13 @@ export function DataTableToolbar<TData>({
           return isNaN(date.getTime()) ? '-' : date.toLocaleDateString();
         }
         
-        return value ?? '-';
+        if (value === null || value === undefined) {
+          return '-';
+        }
+        if (typeof value === 'number') {
+          return value;
+        }
+        return String(value);
       })
     );
 
@@ -130,7 +139,7 @@ export function DataTableToolbar<TData>({
   };
 
   // CSV export function
-  const exportToCSV = (headers: string[], data: any[][], filename: string) => {
+  const exportToCSV = (headers: string[], data: ExportCell[][], filename: string) => {
     const csvContent = [headers.join(","), ...data.map((r) => r.join(","))].join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
@@ -140,7 +149,7 @@ export function DataTableToolbar<TData>({
   };
 
   // Excel export function (xlsx is loaded only when exporting)
-  const exportToExcel = async (headers: string[], data: any[][], filename: string) => {
+  const exportToExcel = async (headers: string[], data: ExportCell[][], filename: string) => {
     const XLSX = await import("xlsx");
     const worksheet = XLSX.utils.aoa_to_sheet([headers, ...data]);
     const workbook = XLSX.utils.book_new();
@@ -149,7 +158,7 @@ export function DataTableToolbar<TData>({
   };
 
   // PDF export function (jspdf is loaded only when exporting)
-  const exportToPDF = async (headers: string[], data: any[][], filename: string) => {
+  const exportToPDF = async (headers: string[], data: ExportCell[][], filename: string) => {
     const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
       import("jspdf"),
       import("jspdf-autotable"),

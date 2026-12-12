@@ -6,7 +6,7 @@ import { useModal } from "@/hooks/useModal";
 import { useDebounce } from "@/hooks/useDebounce";
 import { formatDate } from "@/lib/format";
 import { apiErrorMessage, apiFieldErrors } from "@/lib/options";
-import { unitService, Unit } from "@/services/unitService";
+import { unitService, Unit, UnitSaveData } from "@/services/unitService";
 import { lookupService } from "@/services/lookupService";
 
 export const useUnits = () => {
@@ -17,7 +17,7 @@ export const useUnits = () => {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState<{ value: string; label: string }[]>([]);
+  const [status, setStatus] = useState<{ value: number; label: string }[]>([]);
 
   const [selectedUnit, setSelectedUnit] = useState<Unit | null>(null);
   const [mode, setMode] = useState<"view" | "edit" | "create">("create");
@@ -133,7 +133,7 @@ export const useUnits = () => {
     }
   }, [loadUnits]);
 
-  const handleSave = useCallback(async (unitData: { name: string, code: string, status: string }) => {
+  const handleSave = useCallback(async (unitData: UnitSaveData) => {
     try {
       setSaving(true);
       setBackendErrors({});

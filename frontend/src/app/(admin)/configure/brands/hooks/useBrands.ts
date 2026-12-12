@@ -6,7 +6,7 @@ import { useModal } from "@/hooks/useModal";
 import { useDebounce } from "@/hooks/useDebounce";
 import { formatDate } from "@/lib/format";
 import { apiErrorMessage, apiFieldErrors } from "@/lib/options";
-import { brandService, Brand } from "@/services/brandService";
+import { brandService, Brand, BrandSaveData } from "@/services/brandService";
 import { lookupService } from "@/services/lookupService";
 
 export const useBrands = () => {
@@ -133,7 +133,7 @@ export const useBrands = () => {
     }
   }, [loadBrands]);
 
-  const handleSave = useCallback(async (brandData: { name: string, status: string }) => {
+  const handleSave = useCallback(async (brandData: BrandSaveData) => {
     try {
       setSaving(true);
       setBackendErrors({});

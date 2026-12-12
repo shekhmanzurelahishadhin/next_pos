@@ -2,6 +2,7 @@
 
 namespace App\Services\report;
 
+use App\Models\inventory\ProductAssembly;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -278,6 +279,135 @@ class InventoryReportService
         }
 
         return $query->orderBy('name')->limit(20)->get();
+    }
+
+    // Assemble / Disassemble Report
+    // Every part line of the entries between the dates, under its main product.
+    // Assemble: the parts went out and the main product came in.
+    // Disassemble: the main product went out and the parts came in.
+    public function assembly(array $filters): array
+    {
+        $query = DB::table('product_assembly_details')
+            ->join('product_assemblies', 'product_assemblies.id', '=', 'product_assembly_details.product_assembly_id')
+            ->join('products as main_products', 'main_products.id', '=', 'product_assemblies.product_id')
+            ->join('products as part_products', 'part_products.id', '=', 'product_assembly_details.product_id')
+            ->leftJoin('stores', 'stores.id', '=', 'product_assemblies.store_id')
+            ->leftJoin('users', 'users.id', '=', 'product_assemblies.created_by')
+            ->whereBetween('product_assemblies.entry_date', [$filters['start_date'], $filters['end_date']])
+            ->select(
+                'product_assembly_details.id',
+                'product_assemblies.id as entry_id',
+                'product_assemblies.type',
+                'product_assemblies.entry_no',
+                'product_assemblies.entry_date',
+                'product_assemblies.status',
+                'product_assemblies.barcode as main_barcode',
+                'product_assemblies.qty as main_qty',
+                'product_assemblies.unit_price as main_unit_price',
+                'product_assemblies.total_price as main_total_price',
+                'main_products.name as main_product_name',
+                'main_products.part_number as main_part_number',
+                'stores.name as store_name',
+                'users.name as created_by_name',
+                'part_products.name as part_name',
+                'part_products.part_number as part_part_number',
+                'product_assembly_details.barcode as part_barcode',
+                'product_assembly_details.qty as part_qty',
+                'product_assembly_details.unit_price as part_unit_price',
+                'product_assembly_details.total_price as part_total_price'
+            );
+
+        $ownCompanyId = $this->ownCompanyId();
+        if ($ownCompanyId) {
+            $query->where('product_assemblies.company_id', $ownCompanyId);
+        }
+
+        if (!empty($filters['company_id'])) {
+            $query->where('product_assemblies.company_id', $filters['company_id']);
+        }
+        if (!empty($filters['type'])) {
+            $query->where('product_assemblies.type', $filters['type']);
+        }
+        if (isset($filters['status']) && $filters['status'] !== '') {
+            $query->where('product_assemblies.status', $filters['status']);
+        }
+        if (!empty($filters['store_id'])) {
+            $query->where('product_assemblies.store_id', $filters['store_id']);
+        }
+        // the product can be the main product or one of the parts
+        if (!empty($filters['product_id'])) {
+            $productId = $filters['product_id'];
+            $query->where(function ($where) use ($productId) {
+                $where->where('product_assemblies.product_id', $productId)
+                    ->orWhere('product_assembly_details.product_id', $productId);
+            });
+        }
+        // the barcode can be the main barcode or a part barcode
+        if (!empty($filters['barcode'])) {
+            $barcode = $filters['barcode'];
+            $query->where(function ($where) use ($barcode) {
+                $where->where('product_assemblies.barcode', $barcode)
+                    ->orWhere('product_assembly_details.barcode', $barcode);
+            });
+        }
+
+        $records = $query->orderBy('product_assemblies.entry_date')
+            ->orderBy('product_assemblies.entry_no')
+            ->orderBy('product_assembly_details.id')
+            ->get();
+
+        $typeNames = [ProductAssembly::ASSEMBLE => 'Assemble', ProductAssembly::DISASSEMBLE => 'Disassemble'];
+        $statusNames = [ProductAssembly::PENDING => 'Pending', ProductAssembly::APPROVED => 'Approved', ProductAssembly::REVERSED => 'Reversed'];
+
+        $rows = [];
+        foreach ($records as $record) {
+            $record->type = (int) $record->type;
+            $record->type_name = $typeNames[$record->type] ?? '';
+            $record->status = (int) $record->status;
+            $record->status_name = $statusNames[$record->status] ?? '';
+            $record->main_qty = (float) $record->main_qty;
+            $record->main_unit_price = (float) $record->main_unit_price;
+            $record->main_total_price = (float) $record->main_total_price;
+            $record->part_qty = (float) $record->part_qty;
+            $record->part_unit_price = (float) $record->part_unit_price;
+            $record->part_total_price = (float) $record->part_total_price;
+            $rows[] = $record;
+        }
+
+        $labels = [];
+        if (!empty($filters['company_id'])) {
+            $labels['Company'] = $this->name('companies', $filters['company_id']);
+        }
+        if (!empty($filters['type'])) {
+            $labels['Type'] = $typeNames[(int) $filters['type']] ?? '';
+        }
+        if (isset($filters['status']) && $filters['status'] !== '') {
+            $labels['Status'] = $statusNames[(int) $filters['status']] ?? '';
+        }
+        if (!empty($filters['store_id'])) {
+            $labels['Store'] = $this->name('stores', $filters['store_id']);
+        }
+        if (!empty($filters['product_id'])) {
+            $labels['Item'] = $this->name('products', $filters['product_id']);
+        }
+        if (!empty($filters['barcode'])) {
+            $labels['Barcode'] = $filters['barcode'];
+        }
+
+        return [
+            'rows' => $rows,
+            'company' => $this->company($filters['company_id'] ?? null),
+            'labels' => $labels,
+        ];
+    }
+
+    private function name(string $table, $id): ?string
+    {
+        if (!$id) {
+            return null;
+        }
+
+        return DB::table($table)->where('id', $id)->value('name');
     }
 
     // the company shown in the report header: the picked company, or else the user's own company

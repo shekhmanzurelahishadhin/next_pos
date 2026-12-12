@@ -3,7 +3,7 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import { SubCategoryForm } from "./SubCategoryForm";
 import { SubCategoryDetailView } from "./SubCategoryDetailView";
-import { SubCategory } from "@/services/subCategoryService";
+import { SubCategory, SubCategorySaveData } from "@/services/subCategoryService";
 
 interface SubCategoryModalProps {
   isOpen: boolean;
@@ -14,7 +14,7 @@ interface SubCategoryModalProps {
   mode: 'view' | 'edit' | 'create';
   saving: boolean;
   onClose: () => void;
-  onSave: (categoryData: { name: string }) => void;
+  onSave: (categoryData: SubCategorySaveData) => void;
   backendErrors?: Record<string, string>;
   formatDate: (dateString?: string) => string;
 }
